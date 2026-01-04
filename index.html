@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Neon Nexus</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+body{background:#050505;overflow:hidden;font-family:'Exo 2',sans-serif;color:#fff;display:flex;justify-content:center;align-items:center;height:100vh;height:100dvh}
+#phone-wrapper{position:relative;height:100vh;height:100dvh;width:100vw;max-height:90vh;max-width:min(100vw,calc(90vh*9/16));background:#000;border-radius:20px;box-shadow:0 0 60px rgba(0,230,118,.1),0 0 0 2px #222;overflow:hidden}
+#gameContainer{position:absolute;top:0;left:0;width:100%;height:100%}
+#gameCanvas{touch-action:none}
+.scrollable{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#hud{position:absolute;top:0;left:0;width:100%;height:90px;display:flex;flex-direction:column;justify-content:flex-start;padding:10px 20px;background:rgba(10,10,10,.9);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.1);z-index:50;pointer-events:none;box-shadow:0 5px 20px rgba(0,0,0,.5);transition:background-color .3s}
+.hud-row{display:flex;justify-content:space-between;align-items:center;width:100%;height:50px;margin-top:5px;z-index:5}
+#diffBarWrap{position:absolute;bottom:0;left:0;width:100%;height:22px;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;border-top:1px solid rgba(255,255,255,.1);transition:height .3s,border-top .3s}
+#diffBarFill{position:absolute;top:0;left:0;height:100%;width:0;background:linear-gradient(90deg,#00E676,#FFD700,#ff4757,#a29bfe);box-shadow:0 0 10px rgba(255,255,255,.2);opacity:.9;transition:width .2s linear}
+#diffText{position:relative;font-family:'Orbitron',sans-serif;font-size:11px;font-weight:900;letter-spacing:3px;text-transform:uppercase;color:#fff;text-shadow:0 0 4px #000;z-index:2}
+.hud-group{display:flex;gap:15px;align-items:center;pointer-events:auto}
+.stat-box{display:flex;flex-direction:column;align-items:flex-start}
+.stat-label{font-size:9px;color:rgba(255,255,255,.8);text-transform:uppercase;letter-spacing:1px;font-weight:700;text-shadow:0 0 2px #000}
+.stat-value{font-size:18px;font-weight:900;line-height:1;text-shadow:0 0 5px rgba(0,0,0,.5)}
+.timer-box{position:absolute;left:50%;top:10px;transform:translateX(-50%);text-align:center}
+#timeVal{font-family:'Orbitron',monospace;font-size:20px;color:#fff;letter-spacing:1px;text-shadow:0 0 5px #000}
+#multiplierDisplay{position:absolute;top:100px;left:0;width:100%;text-align:center;font-family:'Orbitron',sans-serif;font-size:40px;font-weight:900;color:rgba(255,255,255,.15);text-shadow:0 0 20px rgba(255,255,255,.1);pointer-events:none;z-index:10;transition:all .2s}
+#multiplierDisplay.active-bonus{color:rgba(255,0,255,.4);text-shadow:0 0 30px rgba(255,0,255,.6);transform:scale(1.1)}
+.btn-icon{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:8px;width:36px;height:36px;display:flex;justify-content:center;align-items:center;font-size:16px;cursor:pointer;pointer-events:auto;transition:all .2s;color:#fff}
+.btn-icon:active{transform:scale(.95);background:rgba(255,255,255,.3)}
+.overlay{position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(5,5,10,.96);display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:100;backdrop-filter:blur(12px);opacity:0;pointer-events:none;transition:opacity .3s;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:20px 10px}
+.overlay.active{opacity:1;pointer-events:auto}
+#startScreen{background:radial-gradient(circle at center,rgba(20,20,40,.95) 0%,rgba(0,0,0,.98) 100%);border:2px solid #00d2d3;box-shadow:inset 0 0 50px rgba(0,210,211,.2);border-radius:20px;width:100%;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.game-title{font-family:'Orbitron',sans-serif;font-size:56px;font-weight:900;margin-bottom:15px;text-transform:uppercase;letter-spacing:6px;background:linear-gradient(135deg,#00E676 0%,#00d2d3 40%,#3B8BFF 70%,#ff4757 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;filter:drop-shadow(0 0 30px rgba(0,210,211,.8));animation:titlePulse 3s ease-in-out infinite alternate}
+@keyframes titlePulse{from{filter:drop-shadow(0 0 30px rgba(0,210,211,.8));transform:scale(1)}to{filter:drop-shadow(0 0 50px rgba(0,230,118,.9)) drop-shadow(0 0 80px rgba(0,210,211,.5));transform:scale(1.02)}}
+.overlay p{font-family:'Exo 2',sans-serif;font-size:15px;color:#b0bec5;margin-bottom:40px;text-align:center;max-width:80%;line-height:1.8;border-top:1px solid rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.1);padding:20px 0}
+.primary-btn{padding:18px 60px;font-family:'Orbitron',sans-serif;font-size:20px;font-weight:800;color:#000;background:linear-gradient(90deg,#00E676,#00d2d3);border:none;border-radius:4px;box-shadow:0 0 25px rgba(0,230,118,.4);cursor:pointer;text-transform:uppercase;letter-spacing:2px;transition:transform .2s,box-shadow .2s;margin:10px;position:relative;overflow:hidden}
+.primary-btn::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transition:.5s}
+.primary-btn:hover::after{left:100%}
+.primary-btn:active{transform:scale(.96);box-shadow:0 0 10px rgba(0,230,118,.4)}
+#wikiScreen{justify-content:flex-start;padding:40px 20px;overflow-y:auto}
+.wiki-container{width:100%;max-width:400px;text-align:left;margin-bottom:40px}
+.wiki-section{margin-bottom:25px;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:15px}
+.wiki-section h2{color:#00d2d3;font-family:'Orbitron',sans-serif;font-size:18px;margin-bottom:10px}
+.wiki-list li{margin-bottom:10px;color:#aaa;font-size:13px}
+.bonus-name{font-family:'Orbitron',sans-serif;font-weight:bold;margin-right:10px}
+#pressureWarning{position:absolute;top:120px;width:100%;text-align:center;font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;color:#ff4757;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 0 15px #f00;z-index:40;letter-spacing:2px}
+#bonusOverlay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;z-index:90;transition:all .3s cubic-bezier(.175,.885,.32,1.275)}
+#bonusOverlay.active{opacity:1;transform:translate(-50%,-50%) scale(1.2)}
+#bonusIconCanvas{width:120px;height:120px;margin-bottom:10px;filter:drop-shadow(0 0 20px rgba(255,255,255,.5))}
+#bonusDesc{font-family:'Orbitron',sans-serif;font-size:32px;font-weight:900;color:#fff;text-transform:uppercase;text-shadow:0 0 20px rgba(0,0,0,.8);white-space:nowrap}
+.legend{display:flex;gap:20px;margin-top:40px}
+.legend-dot{width:24px;height:24px;border-radius:50%;box-shadow:0 0 10px currentColor;animation:orbGlow 2s ease-in-out infinite}
+@keyframes orbGlow{0%,100%{box-shadow:0 0 10px currentColor;transform:scale(1)}50%{box-shadow:0 0 25px currentColor,0 0 40px currentColor;transform:scale(1.15)}}
+.gameover-container{display:flex;flex-direction:column;align-items:center;padding:30px 20px;width:100%;max-width:400px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.gameover-header{text-align:center;margin-bottom:25px}
+.glitch-text{font-family:'Orbitron',sans-serif;font-size:36px;font-weight:900;color:#ff4757;text-transform:uppercase;letter-spacing:4px;text-shadow:0 0 20px rgba(255,71,87,.8);animation:glitch 1s infinite}
+@keyframes glitch{0%,90%,100%{transform:translate(0)}92%{transform:translate(-2px,1px)}94%{transform:translate(2px,-1px)}96%{transform:translate(-1px,2px)}98%{transform:translate(1px,-2px)}}
+.gameover-subtitle{font-family:'Exo 2',sans-serif;font-size:12px;color:#666;letter-spacing:6px;margin-top:8px;text-transform:uppercase}
+.final-score-container{text-align:center;margin-bottom:30px;padding:20px 40px;background:rgba(255,71,87,.1);border:2px solid rgba(255,71,87,.3);border-radius:15px;position:relative;overflow:hidden}
+.final-score-container::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:linear-gradient(45deg,transparent,rgba(255,71,87,.1),transparent);animation:scoreSweep 3s linear infinite}
+@keyframes scoreSweep{0%{transform:translateX(-100%) rotate(45deg)}100%{transform:translateX(100%) rotate(45deg)}}
+.score-label{font-family:'Orbitron',sans-serif;font-size:12px;color:#888;letter-spacing:4px;margin-bottom:8px;position:relative}
+.final-score-value{font-family:'Orbitron',sans-serif;font-size:52px;font-weight:900;color:#fff;text-shadow:0 0 30px rgba(255,215,0,.8),0 0 60px rgba(255,215,0,.4);animation:scorePulse 1.5s ease-in-out infinite;position:relative}
+@keyframes scorePulse{0%,100%{transform:scale(1);text-shadow:0 0 30px rgba(255,215,0,.8),0 0 60px rgba(255,215,0,.4)}50%{transform:scale(1.05);text-shadow:0 0 50px rgba(255,215,0,1),0 0 100px rgba(255,215,0,.6),0 0 150px rgba(255,71,87,.3)}}
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;width:100%;margin-bottom:30px}
+.stat-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:15px 10px;text-align:center;transition:all .3s}
+.stat-card:hover{background:rgba(255,255,255,.06);border-color:rgba(0,210,211,.3);transform:translateY(-2px)}
+.stat-card-icon{font-size:24px;margin-bottom:8px}
+.stat-card-value{font-family:'Orbitron',sans-serif;font-size:24px;font-weight:900;color:#00d2d3;text-shadow:0 0 10px rgba(0,210,211,.5)}
+.stat-card-label{font-family:'Exo 2',sans-serif;font-size:10px;font-weight:700;color:#666;letter-spacing:2px;margin-top:5px;text-transform:uppercase}
+.gameover-perks-container{width:100%;max-width:350px;margin:15px auto;padding:15px;background:rgba(20,20,40,.8);border:1px solid rgba(0,210,211,.3);border-radius:10px}
+.gameover-perks-title{font-family:'Orbitron',sans-serif;font-size:14px;color:#00d2d3;margin-bottom:10px;text-align:center}
+.gameover-perks-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.gameover-perk-item{display:flex;align-items:center;gap:5px;padding:5px 10px;background:rgba(0,0,0,.3);border-radius:5px;font-family:'Exo 2',sans-serif;font-size:12px}
+.gameover-perk-item.common{border-left:3px solid #00E676;color:#00E676}
+.gameover-perk-item.rare{border-left:3px solid #3B8BFF;color:#3B8BFF}
+.gameover-perk-item.epic{border-left:3px solid #9B59B6;color:#9B59B6}
+.gameover-perk-item.legendary{border-left:3px solid #FFD700;color:#FFD700}
+.gameover-perk-item.mythic{border-left:3px solid #FF3B3B;color:#FF3B3B}
+#diffBarWrap.insane-mode{height:35px;border-top:2px solid #ff4757;animation:insaneBarPulse .6s ease-in-out infinite alternate}
+@keyframes insaneBarPulse{0%{box-shadow:0 0 10px #ff4757;background:rgba(255,71,87,.2)}100%{box-shadow:0 0 30px #ff4757,0 0 60px #ff4757,inset 0 0 30px rgba(255,71,87,.3);background:rgba(255,71,87,.4)}}
+#diffBarWrap.insane-mode #diffText{animation:insaneTextPulse .6s ease-in-out infinite alternate}
+@keyframes insaneTextPulse{0%{color:#fff;text-shadow:0 0 4px #000}100%{color:#ff4757;text-shadow:0 0 10px #ff4757,0 0 20px #ff4757}}
+.perk-container{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:15px;max-width:100%;height:100%;margin:auto;overflow:hidden}
+.perk-header{text-align:center;margin-bottom:10px;opacity:0;transform:scale(.5);transition:all .8s cubic-bezier(.34,1.56,.64,1)}
+.perk-header.animate-in{opacity:1;transform:scale(1)}
+.perk-title{font-family:'Orbitron',sans-serif;font-size:42px;font-weight:900;color:#FFD700;text-shadow:0 0 30px rgba(255,215,0,.8),0 0 60px rgba(255,215,0,.5);animation:levelUpPulse .8s ease-in-out infinite alternate}
+@keyframes levelUpPulse{from{transform:scale(1);text-shadow:0 0 30px rgba(255,215,0,.8),0 0 60px rgba(255,215,0,.5)}to{transform:scale(1.05);text-shadow:0 0 45px rgba(255,215,0,1),0 0 90px rgba(255,215,0,.8),0 0 120px rgba(255,215,0,.4)}}
+.perk-level{font-family:'Exo 2',sans-serif;font-size:16px;color:#888;margin-top:5px}
+.perk-subtitle{font-family:'Exo 2',sans-serif;font-size:14px;color:#666;margin-bottom:15px;opacity:0;transform:translateY(-10px);transition:all .6s}
+.perk-subtitle.animate-in{opacity:1;transform:translateY(0)}
+.perk-choices{display:flex;flex-direction:column;gap:10px;width:100%;max-width:340px}
+.perk-card{background:rgba(20,20,40,.95);border:3px solid;border-radius:12px;padding:12px 15px;cursor:pointer;transition:all .4s;opacity:0;transform:translateX(-50px)}
+.perk-card.animate-in{opacity:1;transform:translateX(0)}
+.perk-card:hover{transform:scale(1.02) translateX(5px);box-shadow:0 0 30px currentColor}
+.perk-card.common{border-color:#00E676}
+.perk-card.rare{border-color:#3B8BFF}
+.perk-card.epic{border-color:#9B59B6}
+.perk-card.legendary{border-color:#FFD700}
+.perk-card.mythic{border-color:#FF3B3B;animation:mythicGlow 1s infinite alternate}
+@keyframes mythicGlow{from{box-shadow:0 0 15px #FF3B3B}to{box-shadow:0 0 45px #FF3B3B,0 0 75px #FF3B3B}}
+.perk-card-name{font-family:'Orbitron',sans-serif;font-size:16px;font-weight:700;margin-bottom:4px}
+.perk-card-desc{font-family:'Exo 2',sans-serif;font-size:12px;color:#aaa}
+.perk-card-rarity{font-family:'Exo 2',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:2px;margin-top:6px}
+.perk-actions{display:flex;gap:10px;margin-top:15px;opacity:0;transform:translateY(20px);transition:all .5s}
+.perk-actions.animate-in{opacity:1;transform:translateY(0)}
+.perk-btn{padding:10px 20px;font-family:'Orbitron',sans-serif;font-size:12px;border:none;border-radius:8px;cursor:pointer;transition:all .2s}
+.reroll-btn{background:linear-gradient(90deg,#3B8BFF,#9B59B6);color:#fff}
+.reroll-btn:disabled{background:#333;color:#666;cursor:not-allowed}
+.skip-btn{background:#333;color:#888}
+.skip-btn:hover{background:#444;color:#fff}
+.settings-container{display:flex;flex-direction:column;align-items:center;padding:30px;max-width:300px}
+.settings-title{font-family:'Orbitron',sans-serif;font-size:24px;color:#00d2d3;margin-bottom:30px}
+.settings-section{width:100%;margin-bottom:20px}
+.settings-label{font-family:'Exo 2',sans-serif;font-size:12px;color:#888;display:block;margin-bottom:8px}
+.settings-slider{width:100%;-webkit-appearance:none;height:8px;background:#333;border-radius:4px;outline:none}
+.settings-slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;background:#00d2d3;border-radius:50%;cursor:pointer}
+.leaderboard-container{display:flex;flex-direction:column;align-items:center;padding:20px;max-width:320px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.leaderboard-title{font-family:'Orbitron',sans-serif;font-size:20px;color:#FFD700;margin-bottom:20px}
+.leaderboard-section{width:100%;margin-bottom:20px}
+.leaderboard-section h3{font-family:'Exo 2',sans-serif;font-size:12px;color:#888;margin-bottom:10px;text-align:center}
+.leaderboard-list{background:rgba(20,20,40,.8);border-radius:10px;padding:10px}
+.leaderboard-entry{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.1);font-family:'Exo 2',sans-serif;font-size:14px}
+.leaderboard-entry:last-child{border-bottom:none}
+.lb-entry-icon{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#1a1a2e,#2a2a4e);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.lb-entry-name{flex:1;font-family:'Orbitron',sans-serif;font-weight:600;font-size:14px}
+.lb-entry-score{color:#00d2d3;font-family:'Orbitron',sans-serif;font-size:16px;font-weight:700;text-shadow:0 0 10px rgba(0,210,211,.5)}
+.global-disabled{justify-content:center;color:#666;font-style:italic}
+.player-stats{font-family:'Exo 2',sans-serif;font-size:12px;color:#888;text-align:center;margin:15px 0;display:flex;gap:20px;justify-content:center}
+.neon-xp-display{display:flex;align-items:center;gap:2px;font-family:'Orbitron',sans-serif;font-weight:900}
+.neon-letter{font-size:18px;color:#00d2d3;opacity:.3;transition:all .3s;text-shadow:none}
+.neon-letter.filling{text-shadow:0 0 5px rgba(0,210,211,.5)}
+.neon-letter.filled{opacity:1;text-shadow:0 0 10px #00d2d3,0 0 20px #00d2d3,0 0 30px #00E676;animation:neonPulse 1.5s ease-in-out infinite alternate}
+@keyframes neonPulse{from{text-shadow:0 0 10px #00d2d3,0 0 20px #00d2d3}to{text-shadow:0 0 15px #00d2d3,0 0 30px #00d2d3,0 0 40px #00E676}}
+.neon-level{font-size:12px;color:#FFD700;margin-left:5px;opacity:.9}
+.main-menu{display:flex;flex-direction:column;align-items:center;padding:30px;padding-top:40px;max-width:450px;width:100%;margin:auto;overflow-y:auto;max-height:100%;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.profile-section{display:flex;align-items:center;gap:20px;background:rgba(20,20,40,.8);padding:20px 25px;border-radius:20px;border:3px solid rgba(0,210,211,.3);margin-bottom:25px;width:100%;cursor:pointer;transition:all .3s}
+.profile-section:hover{border-color:rgba(0,210,211,.6);box-shadow:0 0 20px rgba(0,210,211,.2)}
+.profile-logo{width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,#1a1a2e,#2a2a4e);display:flex;align-items:center;justify-content:center;font-size:36px;border:4px solid #00d2d3}
+.profile-info{flex:1}
+.profile-name{font-family:'Orbitron',sans-serif;font-size:24px;font-weight:bold;color:#fff;margin-bottom:6px}
+.profile-name-hint{font-family:'Exo 2',sans-serif;font-size:11px;color:#666;margin-top:2px}
+.profile-level{font-family:'Exo 2',sans-serif;font-size:18px;color:#00d2d3;margin-bottom:8px}
+.profile-xp-bar{width:100%;height:12px;background:rgba(0,0,0,.5);border-radius:6px;overflow:hidden}
+.profile-xp-fill{height:100%;background:linear-gradient(90deg,#00d2d3,#00E676);border-radius:6px;transition:width .3s}
+.menu-buttons{display:flex;flex-direction:column;gap:20px;width:100%;margin-bottom:30px;align-items:center}
+.menu-btn{width:100%;padding:18px 30px;font-size:18px;font-family:'Orbitron',sans-serif;font-weight:700;letter-spacing:2px;text-shadow:0 0 10px currentColor;margin:0;box-sizing:border-box}
+.secondary-btn{background:linear-gradient(90deg,rgba(25,25,45,.95),rgba(35,35,55,.95));border:2px solid rgba(0,210,211,.4);box-shadow:inset 0 0 20px rgba(0,210,211,.1);color:#00d2d3}
+.secondary-btn:hover{border-color:#00d2d3;box-shadow:0 0 20px rgba(0,210,211,.4),inset 0 0 30px rgba(0,210,211,.2);transform:scale(1.02)}
+.customize-container{display:flex;flex-direction:column;align-items:center;padding:20px;max-width:320px;max-height:90%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.customize-title{font-family:'Orbitron',sans-serif;font-size:22px;color:#00d2d3;margin-bottom:20px}
+.customize-section{width:100%;margin-bottom:20px}
+.customize-section h3{font-family:'Exo 2',sans-serif;font-size:12px;color:#888;margin-bottom:10px;text-transform:uppercase;letter-spacing:1px}
+.customize-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.customize-item{width:100%;aspect-ratio:1;background:rgba(20,20,40,.8);border:2px solid rgba(255,255,255,.2);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;transition:all .2s;position:relative}
+.customize-item:hover{border-color:#00d2d3;transform:scale(1.05)}
+.customize-item.selected{border-color:#FFD700;box-shadow:0 0 15px rgba(255,215,0,.5)}
+.customize-item.locked{opacity:.4;cursor:not-allowed}
+.customize-item.locked::after{content:'🔒';position:absolute;font-size:12px;bottom:2px;right:2px}
+.customize-item .unlock-level{position:absolute;bottom:-18px;font-size:9px;color:#666}
+.customize-name-input{width:100%;padding:15px 20px;font-family:'Orbitron',sans-serif;font-size:18px;font-weight:bold;text-align:center;text-transform:uppercase;background:rgba(20,20,40,.8);border:2px solid rgba(0,210,211,.5);border-radius:12px;color:#fff;outline:none;transition:all .3s}
+.customize-name-input:focus{border-color:#00d2d3;box-shadow:0 0 20px rgba(0,210,211,.3)}
+.customize-name-input::placeholder{color:#555}
+.wiki-full-container{display:flex;flex-direction:column;align-items:center;padding:20px;max-width:420px;max-height:90vh}
+.wiki-main-title{font-family:'Orbitron',sans-serif;font-size:32px;font-weight:900;color:#00d2d3;margin-bottom:20px;text-shadow:0 0 20px rgba(0,210,211,.5)}
+.wiki-scroll-area{flex:1;overflow-y:auto;width:100%;padding-right:10px;max-height:60vh}
+.wiki-scroll-area::-webkit-scrollbar{width:6px}
+.wiki-scroll-area::-webkit-scrollbar-track{background:rgba(0,0,0,.3);border-radius:3px}
+.wiki-scroll-area::-webkit-scrollbar-thumb{background:#00d2d3;border-radius:3px}
+.wiki-close-btn{margin-top:15px;font-size:18px;padding:15px 40px}
+.pause-perks{width:340px;margin-bottom:25px;background:rgba(20,20,40,.9);border-radius:15px;padding:20px;border:2px solid rgba(0,210,211,.3)}
+.pause-perks-title{font-family:'Orbitron',sans-serif;font-size:14px;color:#00d2d3;text-transform:uppercase;letter-spacing:2px;margin-bottom:15px;text-align:center}
+.pause-perks-grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-height:200px;overflow-y:auto}
+.pause-perk-item{position:relative;width:60px;height:60px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:26px;border:3px solid}
+.pause-perk-stack{position:absolute;bottom:-5px;right:-5px;background:#fff;color:#000;font-size:12px;font-weight:bold;padding:2px 6px;border-radius:6px;font-family:'Orbitron',sans-serif}
+.pause-menu-btn{width:280px;padding:18px 30px;font-size:16px;margin:8px 0}
+.wiki-btn{background:linear-gradient(90deg,#3498db,#8e44ad)!important;box-shadow:0 0 20px rgba(52,152,219,.4)!important}
+.wiki-btn:hover{box-shadow:0 0 30px rgba(52,152,219,.6)!important}
+.settings-btn{background:linear-gradient(90deg,#555,#777)!important;box-shadow:0 0 15px rgba(100,100,100,.3)!important}
+.abort-btn{background:linear-gradient(90deg,rgba(255,59,59,.3),rgba(255,100,50,.3))!important;border:2px solid #ff4757!important;color:#ff4757!important;box-shadow:0 0 15px rgba(255,71,87,.3)!important}
+.abort-btn:hover{background:linear-gradient(90deg,rgba(255,59,59,.5),rgba(255,100,50,.5))!important;box-shadow:0 0 25px rgba(255,71,87,.5)!important}
+.pause-perks-empty{font-family:'Exo 2',sans-serif;font-size:12px;color:#555;text-align:center;padding:10px}
+#perkScreen{overflow:hidden}
+@media(max-height:600px){.perk-title{font-size:32px}.perk-level{font-size:14px}.perk-subtitle{font-size:12px;margin-bottom:10px}.perk-choices{gap:8px}.perk-card{padding:10px 12px}.perk-card-name{font-size:14px}.perk-card-desc{font-size:11px}.perk-card-rarity{font-size:9px}.perk-actions{margin-top:10px}.perk-btn{padding:8px 15px;font-size:11px}}
+@media(max-height:500px){.perk-container{padding:10px}.perk-title{font-size:26px}.perk-header{margin-bottom:5px}.perk-subtitle{margin-bottom:8px}.perk-choices{gap:6px}.perk-card{padding:8px 10px}.perk-card-name{font-size:13px}.perk-card-desc{font-size:10px}.perk-card-rarity{display:none}}
+</style>
+</head>
+<body>
+<div id="phone-wrapper">
+<div id="gameContainer">
+<div id="hud">
+<div class="hud-row">
+<div class="hud-group">
+<div class="stat-box"><span class="stat-label">Score</span><span class="stat-value" id="scoreVal">0</span></div>
+<div class="stat-box"><span class="stat-label">Lives</span><span class="stat-value" id="livesVal">10</span></div>
+</div>
+<div class="timer-box"><span class="stat-label" style="opacity:.8">SURVIVED</span><br><span class="stat-value" id="timeVal">00:00</span></div>
+<div class="hud-group">
+<div class="neon-xp-display"><span class="neon-letter">N</span><span class="neon-letter">E</span><span class="neon-letter">O</span><span class="neon-letter">N</span><span class="neon-level" id="neonLevel">1</span></div>
+<button class="btn-icon" id="pauseBtn">||</button>
+</div>
+</div>
+<div id="diffBarWrap"><div id="diffBarFill"></div><div id="diffText">WARM UP</div></div>
+</div>
+<div id="multiplierDisplay">x1.0</div>
+<div id="pressureWarning">CRITICAL MASS IMMINENT</div>
+<div id="bonusOverlay"><canvas id="bonusIconCanvas" width="120" height="120"></canvas><div id="bonusDesc">BOOM!</div></div>
+<canvas id="gameCanvas"></canvas>
+<div id="startScreen" class="overlay active">
+<div class="main-menu scrollable">
+<h1 class="game-title">NEON<br>NEXUS</h1>
+<div class="profile-section" id="profileSection">
+<div class="profile-logo" id="profileLogo">⭐</div>
+<div class="profile-info">
+<div class="profile-name" id="profileName">PLAYER</div>
+<div class="profile-name-hint">tap to change name</div>
+<div class="profile-level">Level <span id="profileLevel">1</span></div>
+<div class="profile-xp-bar"><div class="profile-xp-fill" id="profileXPFill"></div></div>
+</div>
+</div>
+<div class="menu-buttons">
+<button class="primary-btn menu-btn" id="startBtn">▶ PLAY</button>
+<button class="menu-btn secondary-btn" id="leaderboardBtn">LEADERBOARD</button>
+<button class="menu-btn secondary-btn" id="customizeBtn">CUSTOMIZE</button>
+<button class="menu-btn secondary-btn" id="howToPlayBtn">HOW TO PLAY</button>
+</div>
+<div class="legend">
+<div class="legend-dot" style="background:#FFD700;color:#FFD700"></div>
+<div class="legend-dot" style="background:#FF3B3B;color:#FF3B3B"></div>
+<div class="legend-dot" style="background:#3B8BFF;color:#3B8BFF"></div>
+<div class="legend-dot" style="background:#00E676;color:#00E676"></div>
+</div>
+</div>
+</div>
+<div id="howToPlayScreen" class="overlay">
+<div class="wiki-full-container scrollable">
+<h1 class="wiki-main-title">📖 HOW TO PLAY</h1>
+<div class="wiki-scroll-area">
+<div class="wiki-section"><h2>⚡ BASICS</h2><p><strong>Connect:</strong> Draw a path connecting 3+ orbs of the same color.</p><p><strong>Close Loop:</strong> Return to the FIRST orb to complete the chain.</p><p><strong>Survive:</strong> Don't let orbs grow too large!</p><p><strong>Level Up:</strong> Earn XP by completing chains to unlock perks.</p></div>
+<div class="wiki-section"><h2>🎯 SURVIVAL</h2><p><strong>Escalation:</strong> Difficulty increases over 4 minutes to INSANE mode.</p><p><strong>Survival Mode:</strong> After 10 mins, exponential scaling begins!</p><p><strong>Recovery:</strong> Complete 3 chains to gain +1 Life.</p><p><strong>Rainbow Orbs:</strong> Rare orbs that join ANY chain for bonus perks!</p></div>
+<div class="wiki-section"><h2>💎 POWER-UPS</h2><ul class="wiki-list">
+<li><span class="bonus-name" style="color:#f0f">COLOR WIPE</span> Eradicates one color.</li>
+<li><span class="bonus-name" style="color:#f33">BOOM</span> Clears entire board.</li>
+<li><span class="bonus-name" style="color:#ff4757">+3 LIVES</span> Restores 3 lives.</li>
+<li><span class="bonus-name" style="color:#3B8BFF">SHIELD</span> Invulnerability (3s).</li>
+<li><span class="bonus-name" style="color:#a4b0be">SHRINK</span> Compresses all orbs 50%.</li>
+<li><span class="bonus-name" style="color:#00E676">FORTIFY</span> Orbs take longer to pop.</li>
+<li><span class="bonus-name" style="color:#00d2d3">LASER LINK</span> Chain cuts through orbs.</li>
+<li><span class="bonus-name" style="color:#9B59B6">AUTO-BOT</span> AI completes chains.</li>
+<li><span class="bonus-name" style="color:#FFD700">2X POWER</span> Double multiplier!</li>
+<li><span class="bonus-name" style="color:#FF9F43">UNIFY</span> One color briefly.</li>
+</ul></div>
+<div class="wiki-section"><h2>🌟 PERKS</h2><p>Level up to choose from unique perks across 5 rarities!</p><p><span style="color:#00E676">Common</span> → <span style="color:#3B8BFF">Rare</span> → <span style="color:#9B59B6">Epic</span> → <span style="color:#FFD700">Legendary</span> → <span style="color:#FF3B3B">Mythic</span></p><p>Luck increases +2% per level for better perk rarities!</p></div>
+</div>
+<button class="primary-btn wiki-close-btn" id="closeHowToPlayBtn">GOT IT!</button>
+</div>
+</div>
+<div id="customizeScreen" class="overlay">
+<div class="customize-container scrollable">
+<h2 class="customize-title">🎨 CUSTOMIZE</h2>
+<div class="customize-section"><h3>Player Name</h3><input type="text" id="customizeNameInput" class="customize-name-input" maxlength="12" placeholder="ENTER NAME"></div>
+<div class="customize-section"><h3>Select Logo</h3><div class="customize-grid" id="logoGrid"></div></div>
+<div class="customize-section"><h3>Select Border</h3><div class="customize-grid" id="borderGrid"></div></div>
+<div class="customize-section"><h3>Select Name Color</h3><div class="customize-grid" id="fontColorGrid"></div></div>
+<button class="primary-btn" id="closeCustomizeBtn">SAVE</button>
+</div>
+</div>
+<div id="pauseMenu" class="overlay">
+<h1>PAUSED</h1>
+<div class="pause-perks" id="pausePerks"><div class="pause-perks-title">Active Perks</div><div class="pause-perks-grid" id="pausePerksGrid"></div></div>
+<button class="primary-btn pause-menu-btn" id="resumeBtn">RESUME</button>
+<button class="primary-btn pause-menu-btn settings-btn" id="pauseSettingsBtn">⚙️ AUDIO</button>
+<button class="primary-btn pause-menu-btn wiki-btn" id="wikiBtn">WIKI DATABASE</button>
+<button class="primary-btn pause-menu-btn abort-btn" id="quitBtn">ABORT MISSION</button>
+</div>
+<div id="wikiScreen" class="overlay">
+<h1 style="color:#00d2d3;font-family:'Orbitron'">DATABASE</h1>
+<div class="wiki-container">
+<div class="wiki-section"><h2>SURVIVAL PROTOCOLS</h2><p><strong>Escalation:</strong> Reaching max difficulty takes 4 minutes.</p><p><strong>Insane Mode:</strong> After 4 mins, spawn rates increase dramatically.</p><p><strong>Growth:</strong> Orbs grow slowly but never stop.</p><p><strong>Recovery:</strong> Complete 3 chains to gain +1 Life.</p></div>
+<div class="wiki-section"><h2>SCORING</h2><p>Multiplier increases with difficulty level.<br><strong>INSANE:</strong> +0.5x Multiplier every 15 seconds.</p></div>
+<div class="wiki-section"><h2>POWER-UPS</h2><ul class="wiki-list">
+<li><span class="bonus-name" style="color:#f0f">COLOR WIPE</span> Eradicates one color frequency.</li>
+<li><span class="bonus-name" style="color:#f33">BOOM</span> Total grid clearance.</li>
+<li><span class="bonus-name" style="color:#ff4757">+3 LIVES</span> System integrity restoration.</li>
+<li><span class="bonus-name" style="color:#3B8BFF">SHIELDED</span> Invulnerability for 3 seconds.</li>
+<li><span class="bonus-name" style="color:#a4b0be">MINI MODE</span> Compresses all matter by 50%.</li>
+<li><span class="bonus-name" style="color:#a4b0be">LONG REACH</span> Extends connection range.</li>
+<li><span class="bonus-name" style="color:#a4b0be">AUTO BOT</span> AI takes control for 3s.</li>
+<li><span class="bonus-name" style="color:#a4b0be">LASER LINK</span> Beam cuts through obstacles.</li>
+<li><span class="bonus-name" style="color:#FFD700">2X POWER</span> Doubles Multiplier for 10s.</li>
+<li><span class="bonus-name" style="color:#0ff">UNIFY</span> Converts all orbs to one color.</li>
+</ul></div>
+</div>
+<button class="primary-btn" id="closeWikiBtn">CLOSE</button>
+</div>
+<div id="gameOverScreen" class="overlay">
+<div class="gameover-container scrollable">
+<div class="gameover-header"><div class="glitch-text">SYSTEM FAILURE</div><div class="gameover-subtitle">CONNECTION TERMINATED</div></div>
+<div class="final-score-container"><div class="score-label">FINAL SCORE</div><div class="final-score-value" id="finalScoreDisplay">0</div></div>
+<div class="stats-grid">
+<div class="stat-card"><div class="stat-card-icon">⏱️</div><div class="stat-card-value" id="finalTimeDisplay">00:00</div><div class="stat-card-label">SURVIVED</div></div>
+<div class="stat-card"><div class="stat-card-icon">🔗</div><div class="stat-card-value" id="finalChainsDisplay">0</div><div class="stat-card-label">CHAINS</div></div>
+<div class="stat-card"><div class="stat-card-icon">⚡</div><div class="stat-card-value" id="finalLongestDisplay">0</div><div class="stat-card-label">LONGEST</div></div>
+<div class="stat-card"><div class="stat-card-icon">🎁</div><div class="stat-card-value" id="finalBonusesDisplay">0</div><div class="stat-card-label">BONUSES</div></div>
+</div>
+<div id="xpGainDisplay" style="margin:15px 0;font-family:'Exo 2';color:#00d2d3"></div>
+<div id="gameOverPerks" class="gameover-perks-container"></div>
+<button class="primary-btn" id="restartBtn">REBOOT SYSTEM</button>
+</div>
+</div>
+<div id="perkScreen" class="overlay">
+<div class="perk-container">
+<div class="perk-header"><div class="perk-title">LEVEL UP!</div><div class="perk-level">Level <span id="perkLevelDisplay">1</span></div></div>
+<div class="perk-subtitle">Choose your enhancement</div>
+<div class="perk-choices" id="perkChoices"></div>
+<div class="perk-actions"><button class="perk-btn reroll-btn" id="rerollBtn">🎲 REROLL (<span id="rerollCount">3</span>)</button><button class="perk-btn skip-btn" id="skipPerkBtn">SKIP</button></div>
+</div>
+</div>
+<div id="settingsScreen" class="overlay">
+<div class="settings-container">
+<h2 class="settings-title">⚙️ AUDIO</h2>
+<div class="settings-section"><label class="settings-label">SFX Volume</label><input type="range" id="sfxSlider" min="0" max="100" value="70" class="settings-slider"><span id="sfxValue">70%</span></div>
+<div class="settings-section"><label class="settings-label">Music Volume</label><input type="range" id="musicSlider" min="0" max="100" value="50" class="settings-slider"><span id="musicValue">50%</span></div>
+<button class="primary-btn" id="closeSettingsBtn">SAVE & CLOSE</button>
+</div>
+</div>
+<div id="leaderboardScreen" class="overlay">
+<div class="leaderboard-container scrollable">
+<h2 class="leaderboard-title">🏆 HIGH SCORES 🏆</h2>
+<div class="leaderboard-section"><h3>LOCAL TOP 5</h3><div id="localLeaderboard" class="leaderboard-list"></div></div>
+<div class="leaderboard-section"><h3>GLOBAL #1</h3><div id="globalLeaderboard" class="leaderboard-list"><div class="leaderboard-entry global-disabled"><span>🌐 Coming Soon</span></div></div></div>
+<div class="player-stats"><div>Player Level: <span id="lbProfileLevel">1</span></div><div>Total Runs: <span id="totalRunsDisplay">0</span></div></div>
+<button class="primary-btn" id="closeLeaderboardBtn">CLOSE</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+(function(){'use strict';
+const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d'),phoneWrapper=document.getElementById('phone-wrapper'),pressureWarn=document.getElementById('pressureWarning'),hud=document.getElementById('hud'),bonusOverlay=document.getElementById('bonusOverlay'),bonusDesc=document.getElementById('bonusDesc'),bonusCanvas=document.getElementById('bonusIconCanvas'),bonusCtx=bonusCanvas.getContext('2d'),diffBarWrap=document.getElementById('diffBarWrap'),diffBarFill=document.getElementById('diffBarFill'),diffText=document.getElementById('diffText'),timeVal=document.getElementById('timeVal'),multiplierDisplay=document.getElementById('multiplierDisplay'),ui={score:document.getElementById('scoreVal'),lives:document.getElementById('livesVal'),chain:document.getElementById('chainVal'),overlays:document.querySelectorAll('.overlay')};
+const COLORS=[{name:'gold',hex:'#FFD700',glow:'rgba(255,215,0,.6)'},{name:'red',hex:'#FF3B3B',glow:'rgba(255,59,59,.6)'},{name:'blue',hex:'#3B8BFF',glow:'rgba(59,139,255,.6)'},{name:'green',hex:'#00E676',glow:'rgba(0,230,118,.6)'}];
+const BONUSES=[{type:'clearColor',text:'COLOR WIPE',weight:1},{type:'clearAll',text:'BOOM',weight:.25},{type:'unify',text:'UNIFY',weight:.5},{type:'extraLife',text:'+3 LIVES',weight:.4},{type:'shield',text:'SHIELDED',weight:.2},{type:'shrink',text:'MINI MODE',weight:1},{type:'extender',text:'LONG REACH',weight:1},{type:'autoBot',text:'AUTO BOT',weight:.8},{type:'sturdy',text:'FORTIFY',weight:1},{type:'laser',text:'LASER LINK',weight:.4},{type:'doubleMult',text:'2X POWER',weight:1}];
+const DIFF_LEVELS=['WARM UP','EASY','NORMAL','HARD','SERIOUS','CRAZY','EXTREME','CHAOS','NIGHTMARE','GODLIKE','INSANE'];
+const MAX_LIVES=20,BONUS_DROP_CHANCE=.08,HUD_HEIGHT=110,COLLISION_ITERATIONS=4;
+const REF_WIDTH=360,REF_HEIGHT=640;
+const RARITIES={COMMON:{name:'Common',color:'#00E676',weight:60},RARE:{name:'Rare',color:'#3B8BFF',weight:30},EPIC:{name:'Epic',color:'#9B59B6',weight:8},LEGENDARY:{name:'Legendary',color:'#FFD700',weight:1.5},MYTHIC:{name:'Mythic',color:'#FF3B3B',weight:.2}};
+const PERKS=[
+{id:'difficulty',name:'Risk & Reward',baseDesc:'Increase difficulty and points by {val}%',values:[5,7,9,11,15],rarities:['COMMON','RARE','EPIC','LEGENDARY','MYTHIC']},
+{id:'luck',name:'Fortune',baseDesc:'Increase luck by {val}%',values:[5,8,11,14,20],rarities:['COMMON','RARE','EPIC','LEGENDARY','MYTHIC']},
+{id:'xp',name:'Scholar',baseDesc:'Increase experience gain by {val}%',values:[5,7,9,11,15],rarities:['COMMON','RARE','EPIC','LEGENDARY','MYTHIC']},
+{id:'bonusEfficacy',name:'Amplifier',baseDesc:'Increase bonus duration by {val}%',values:[5,10,15,20,30],rarities:['COMMON','RARE','EPIC','LEGENDARY','MYTHIC']},
+{id:'bonusSpawn',name:'Treasure Hunter',baseDesc:'Increase bonus spawn rate by {val}%',values:[5,10,15,20,30],rarities:['COMMON','RARE','EPIC','LEGENDARY','MYTHIC']},
+{id:'randomBonus',name:'Lucky Strike',baseDesc:'Activate random bonus every {val} chains',values:[25,21,17,13,5],rarities:['COMMON','RARE','EPIC','LEGENDARY','MYTHIC']},
+{id:'agent',name:'The Agent',baseDesc:'Agent pops a balloon every {val}s',values:[6,5,4,3,2],rarities:['COMMON','RARE','EPIC','LEGENDARY','MYTHIC']},
+{id:'waveAgent',name:'Pulse Agent',baseDesc:'Wave agent pulses every {val}s',values:[8,7,6,5,4],rarities:['COMMON','RARE','EPIC','LEGENDARY','MYTHIC']},
+{id:'agentSpeed',name:'Agent Overdrive',baseDesc:'Agents attack {val}s faster',values:[.3,.5,.8],rarities:['EPIC','LEGENDARY','MYTHIC']},
+{id:'chainPop',name:'Chain Reaction',baseDesc:'Chains of 10+ pop {val} extra orb(s)',values:[1,2,3,4,6],rarities:['COMMON','RARE','EPIC','LEGENDARY','MYTHIC']},
+{id:'sizeReduction',name:'Minimizer',baseDesc:'Chains of {val}+ shrink all orbs 20%',values:[13,12,11,10,8],rarities:['COMMON','RARE','EPIC','LEGENDARY','MYTHIC']},
+{id:'meteorite',name:'Meteor Shower',baseDesc:'Meteors fall every {val}s',values:[15,13,11,9,6],rarities:['COMMON','RARE','EPIC','LEGENDARY','MYTHIC']},
+{id:'colorChain',name:'Color Surge',baseDesc:'Auto-connect {val} extra orb(s)',values:[1,2,3],rarities:['EPIC','LEGENDARY','MYTHIC']},
+{id:'autoBotPerk',name:'Autonomous',baseDesc:'Auto-bot activates every 30s',values:[30],rarities:['LEGENDARY']},
+{id:'laserPerk',name:'Laser Storm',baseDesc:'Chains of 12+ spawn lasers',values:[2],rarities:['EPIC']},
+{id:'lethalProtection',name:'Second Chance',baseDesc:'Survive lethal, heal +5, clear board',values:[1],rarities:['LEGENDARY']},
+{id:'harvester',name:'Harvester',baseDesc:'Every 30 pops: +1 max HP & heal 1',values:[30],rarities:['EPIC']}
+];
+function getPerkDescription(p,r){const i=p.rarities.indexOf(r);return p.baseDesc.replace('{val}',p.values[Math.min(i,p.values.length-1)])}
+const REWARDS={logos:[{id:'default',name:'Default',level:0},{id:'star',name:'Star',level:5},{id:'flame',name:'Flame',level:10},{id:'lightning',name:'Lightning',level:20},{id:'crown',name:'Crown',level:35},{id:'diamond',name:'Diamond',level:50},{id:'skull',name:'Skull',level:70},{id:'phoenix',name:'Phoenix',level:90},{id:'nexus',name:'Nexus',level:100}],borders:[{id:'none',name:'None',level:0,color:'transparent'},{id:'silver',name:'Silver',level:3,color:'#C0C0C0'},{id:'gold',name:'Gold',level:15,color:'#FFD700'},{id:'emerald',name:'Emerald',level:30,color:'#00E676'},{id:'sapphire',name:'Sapphire',level:45,color:'#3B8BFF'},{id:'amethyst',name:'Amethyst',level:60,color:'#9B59B6'},{id:'ruby',name:'Ruby',level:80,color:'#FF3B3B'},{id:'rainbow',name:'Rainbow',level:100,color:'rainbow'}],fontColors:[{id:'white',name:'White',level:0,color:'#FFF'},{id:'cyan',name:'Cyan',level:8,color:'#00d2d3'},{id:'lime',name:'Lime',level:18,color:'#00E676'},{id:'orange',name:'Orange',level:28,color:'#FF9F43'},{id:'pink',name:'Pink',level:40,color:'#FF6B9D'},{id:'gold',name:'Gold',level:55,color:'#FFD700'},{id:'crimson',name:'Crimson',level:75,color:'#FF3B3B'},{id:'prismatic',name:'Prismatic',level:100,color:'prismatic'}]};
+let playerData={name:'PLAYER',level:1,totalXP:0,selectedLogo:'default',selectedBorder:'none',selectedFontColor:'white',localHighScores:[],totalRuns:0,settings:{sfxVolume:.7,musicVolume:.5}};
+function loadPlayerData(){try{const s=localStorage.getItem('neonNexusPlayer');if(s)playerData={...playerData,...JSON.parse(s)}}catch(e){}}
+function savePlayerData(){try{localStorage.setItem('neonNexusPlayer',JSON.stringify(playerData))}catch(e){}}
+function getXPForLevel(l){return Math.floor(1000+(l-1)*500)}
+function addPlayerXP(a){playerData.totalXP+=a;while(playerData.level<100&&playerData.totalXP>=getXPForLevel(playerData.level)){playerData.totalXP-=getXPForLevel(playerData.level);playerData.level++}savePlayerData()}
+let state={screen:'start',score:0,lives:10,maxLives:MAX_LIVES,circles:[],animations:[],hudAnimations:[],chain:[],chainColorIdx:null,chainBaseNote:0,isDrawing:false,pointerPos:{x:0,y:0},pathPoints:[],effects:{shield:false,extender:false,autoBot:false,sturdy:false,laser:false,doubleMult:false,unifyColor:null},autoBotTimer:0,particles:[],lastSpawn:0,lastBalanceSpawn:0,gameTime:0,streak:0,multiplier:1,chainsCompleted:0,longestChain:0,bonusesCollected:0,totalPops:0,runXP:0,runLevel:1,luck:0,rerolls:3,activePerks:[],perkSelectionActive:false,perkChoices:[],pendingPerkSelections:[],currentPerkType:'levelup',perkSelectionScheduled:false,agents:[],agentTimer:0,waveAgents:[],waveAgentTimer:0,meteorites:[],meteoriteTimer:0,autoBotPerkTimer:0,lethalProtectionStacks:0,harvesterThreshold:0,perkMods:{difficulty:1,points:1,luck:0,xp:1,bonusEfficacy:1,bonusSpawn:0,randomBonusInterval:0,chainPopCount:0,sizeReductionThreshold:0,meteoriteInterval:0,colorChainBonus:0,autoBotInterval:0,laserOnChain:false,agentInterval:0,waveAgentInterval:0,agentSpeedBoost:0,harvesterInterval:0},chainsSinceRandomBonus:0};
+let config={spawnRate:1800,growthRate:3,startRadius:20,maxBalloonRadius:80,maxCircles:30,maxDifficultyTime:240,survivalMode:false,scale:1},lastTime=0,audioCtx=null;
+function initAudio(){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function playSound(t,v=1){if(!audioCtx||playerData.settings.sfxVolume===0)return;const vol=v*playerData.settings.sfxVolume,SCALE=[262,294,330,392,440,523,587,659,784,880,1047,1175];
+switch(t){case'chain':{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);const bn=state.chainBaseNote||0,cl=state.chain?.length||1,ni=Math.max(0,Math.min(bn+cl-1,SCALE.length-1)),fr=SCALE[ni]||330;if(!isFinite(fr)||fr<=0)break;o.frequency.value=fr;o.type='triangle';g.gain.setValueAtTime(vol*.2,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.2);o.start();o.stop(audioCtx.currentTime+.2);break}
+case'pop':{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.frequency.setValueAtTime(150,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(50,audioCtx.currentTime+.1);o.type='sine';g.gain.setValueAtTime(vol*.25,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.1);o.start();o.stop(audioCtx.currentTime+.1);break}
+case'bonus':{[523,659,784,1047].forEach((fr,i)=>{setTimeout(()=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.frequency.value=fr;o.type='triangle';g.gain.setValueAtTime(vol*.15,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.2);o.start();o.stop(audioCtx.currentTime+.2)},i*50)});break}
+case'levelUp':{[[261,329,392],[329,415,494],[392,494,587],[523,659,784]].forEach((ch,i)=>{setTimeout(()=>{ch.forEach(fr=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.frequency.value=fr;o.type='triangle';g.gain.setValueAtTime(vol*.12*(1+i*.1),audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.01,audioCtx.currentTime+.3);o.start();o.stop(audioCtx.currentTime+.3)})},i*100)});break}
+case'agentPop':{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.frequency.setValueAtTime(120,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(40,audioCtx.currentTime+.08);o.type='sine';g.gain.setValueAtTime(vol*.15,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.08);o.start();o.stop(audioCtx.currentTime+.08);break}}}
+function dist(p1,p2){return Math.sqrt((p2.x-p1.x)**2+(p2.y-p1.y)**2)}
+function clamp(v,mn,mx){return Math.max(mn,Math.min(mx,v))}
+function isValidNumber(n){return typeof n==='number'&&isFinite(n)}
+function safePosition(x,y){return{x:isValidNumber(x)?x:canvas.width/2,y:isValidNumber(y)?y:canvas.height/2}}
+function distToSegment(p,v,w){const l2=(w.x-v.x)**2+(w.y-v.y)**2;if(l2===0)return dist(p,v);let t=((p.x-v.x)*(w.x-v.x)+(p.y-v.y)*(w.y-v.y))/l2;t=clamp(t,0,1);return dist(p,{x:v.x+t*(w.x-v.x),y:v.y+t*(w.y-v.y)})}
+function getGamePos(cx,cy){const r=canvas.getBoundingClientRect();return{x:cx-r.left,y:cy-r.top}}
+function formatTime(s){const m=Math.floor(s/60),sc=Math.floor(s%60);return(m<10?'0':'')+m+':'+(sc<10?'0':'')+sc}
+function getXPForRunLevel(l){return Math.floor(50+l*30)}
+function addRunXP(a){const ma=Math.floor(a*state.perkMods.xp);state.runXP+=ma;let lg=0;while(state.runXP>=getXPForRunLevel(state.runLevel)){state.runXP-=getXPForRunLevel(state.runLevel);state.runLevel++;lg++}updateXPBar();if(lg>0){for(let i=0;i<lg;i++)state.pendingPerkSelections.push({type:'levelup'});if(!state.perkSelectionActive&&!state.perkSelectionScheduled){state.perkSelectionScheduled=true;setTimeout(()=>{state.perkSelectionScheduled=false;processNextPerkSelection()},1200)}}}
+function processNextPerkSelection(){const ps=document.getElementById('perkScreen');if(ps&&ps.classList.contains('active'))return;if(state.pendingPerkSelections.length>0&&!state.perkSelectionActive){const n=state.pendingPerkSelections.shift();state.currentPerkType=n.type;if(state.isDrawing){state.isDrawing=false;state.chain=[];state.pathPoints=[];state.chainColorIdx=null;updateHUD()}triggerPerkSelection();playSound('levelUp')}}
+function updateXPBar(){const nl=document.querySelectorAll('.neon-letter'),pr=state.runXP/getXPForRunLevel(state.runLevel);nl.forEach((l,i)=>{const lp=Math.min(1,Math.max(0,pr*4-i));if(lp>=1){l.classList.add('filled');l.style.opacity='1'}else if(lp>0){l.classList.add('filling');l.style.opacity=.3+lp*.7}else{l.classList.remove('filled','filling');l.style.opacity='.3'}});const ln=document.getElementById('neonLevel');if(ln)ln.innerText=state.runLevel}
+function calculateChainXP(l){let x=l*5;if(l>=5)x+=(l-4)*10;if(l>=10)x+=(l-9)*15;return Math.floor(x*(1+state.gameTime/240*.5))}
+function getRarityByLuck(){const baseLuck=state.runLevel*0.02;const lk=state.perkMods.luck+baseLuck;const w={COMMON:Math.max(10,60-lk*300),RARE:30+lk*150,EPIC:8+lk*120,LEGENDARY:1.5+lk*40,MYTHIC:.2+lk*10},t=Object.values(w).reduce((a,b)=>a+b,0);let r=Math.random()*t;for(const[ra,wt]of Object.entries(w)){if(r<wt)return ra;r-=wt}return'COMMON'}
+function generatePerkChoice(ex=[]){const ra=getRarityByLuck(),av=PERKS.filter(p=>p.rarities.includes(ra)&&!ex.includes(p.id));if(av.length===0){const all=PERKS.filter(p=>!ex.includes(p.id));if(all.length===0)return null;return generatePerkChoice(ex)}const pk=av[Math.floor(Math.random()*av.length)],ri=pk.rarities.indexOf(ra),v=pk.values[Math.min(ri,pk.values.length-1)];return{perk:pk,rarity:ra,value:v,rarityIndex:ri}}
+function triggerPerkSelection(){if(state.perkSelectionActive)return;const ps=document.getElementById('perkScreen');if(ps.classList.contains('active'))return;state.perkSelectionActive=true;const ch=[],ui=[];for(let i=0;i<3;i++){const c=generatePerkChoice(ui);if(c){ch.push(c);ui.push(c.perk.id)}}state.perkChoices=ch;showPerkSelection()}
+function selectPerk(c){if(!c){state.perkSelectionActive=false;hidePerkSelection();setTimeout(()=>processNextPerkSelection(),300);return}const ex=state.activePerks.find(p=>p.perk.id===c.perk.id);if(ex){ex.stacks++;const ro=['COMMON','RARE','EPIC','LEGENDARY','MYTHIC'];if(ro.indexOf(c.rarity)>ro.indexOf(ex.rarity)){ex.rarity=c.rarity;ex.value=c.value}}else{state.activePerks.push({...c,stacks:1})}recalculatePerkMods();state.perkSelectionActive=false;hidePerkSelection();playSound('bonus');setTimeout(()=>processNextPerkSelection(),300)}
+function rerollPerks(){if(state.rerolls<=0)return;state.rerolls--;const ch=[],ui=[];for(let i=0;i<3;i++){const c=generatePerkChoice(ui);if(c){ch.push(c);ui.push(c.perk.id)}}state.perkChoices=ch;updatePerkSelectionUI()}
+function recalculatePerkMods(){state.perkMods={difficulty:1,points:1,luck:0,xp:1,bonusEfficacy:1,bonusSpawn:0,randomBonusInterval:0,chainPopCount:0,sizeReductionThreshold:0,meteoriteInterval:0,colorChainBonus:0,autoBotInterval:0,laserOnChain:false,agentInterval:0,waveAgentInterval:0,agentSpeedBoost:0,harvesterInterval:0};let tas=0,bai=Infinity,tws=0,bwi=Infinity,asb=0;for(const ap of state.activePerks){const pv=ap.value,tv=pv*ap.stacks;switch(ap.perk.id){case'difficulty':state.perkMods.difficulty+=tv/100;state.perkMods.points+=tv/100;break;case'luck':state.perkMods.luck+=tv/100;break;case'xp':state.perkMods.xp+=tv/100;break;case'bonusEfficacy':state.perkMods.bonusEfficacy+=tv/100;break;case'bonusSpawn':state.perkMods.bonusSpawn+=tv/100;break;case'randomBonus':state.perkMods.randomBonusInterval=pv;break;case'agent':tas+=ap.stacks;if(pv<bai)bai=pv;break;case'waveAgent':tws+=ap.stacks;if(pv<bwi)bwi=pv;break;case'agentSpeed':asb+=pv*ap.stacks;break;case'chainPop':state.perkMods.chainPopCount+=pv*ap.stacks;break;case'sizeReduction':state.perkMods.sizeReductionThreshold=pv;break;case'meteorite':state.perkMods.meteoriteInterval=pv;break;case'colorChain':state.perkMods.colorChainBonus+=pv*ap.stacks;break;case'autoBotPerk':state.perkMods.autoBotInterval=pv;break;case'laserPerk':state.perkMods.laserOnChain=true;break;case'lethalProtection':state.lethalProtectionStacks+=ap.stacks;break;case'harvester':state.perkMods.harvesterInterval=pv;break}}state.perkMods.agentSpeedBoost=asb;if(tas>0){state.perkMods.agentInterval=Math.max(.2,bai-asb);while(state.agents.length<tas)spawnAgent()}if(tws>0){state.perkMods.waveAgentInterval=Math.max(.2,bwi-asb);while(state.waveAgents.length<tws)spawnWaveAgent()}}
+function checkHarvester(){if(state.perkMods.harvesterInterval>0){while(state.totalPops>=state.harvesterThreshold+state.perkMods.harvesterInterval){state.harvesterThreshold+=state.perkMods.harvesterInterval;state.maxLives++;state.lives=Math.min(state.lives+1,state.maxLives);spawnFloatingText('+1 MAX HP!',canvas.width/2,canvas.height/2,'#9B59B6',30)}}}
+function registerPop(){state.totalPops++;checkHarvester()}
+function spawnAgent(){state.agents.push({x:Math.random()*canvas.width,y:HUD_HEIGHT*config.scale+Math.random()*(canvas.height-HUD_HEIGHT*config.scale),vx:(Math.random()-.5)*80,vy:(Math.random()-.5)*80,timer:0})}
+function updateAgents(dt){if(state.perkMods.agentInterval===0)return;for(const a of state.agents){a.x+=a.vx*dt;a.y+=a.vy*dt;if(a.x<20||a.x>canvas.width-20)a.vx*=-1;if(a.y<HUD_HEIGHT*config.scale+20||a.y>canvas.height-20)a.vy*=-1;if(Math.random()<.02){a.vx=(Math.random()-.5)*80;a.vy=(Math.random()-.5)*80}a.timer+=dt;if(a.timer>=state.perkMods.agentInterval){a.timer=0;let cl=null,cd=Infinity;for(const c of state.circles){if(c.isDead||state.chain.includes(c))continue;const d=dist(a,c);if(d<cd){cd=d;cl=c}}if(cl){if(cl.bonus)activateBonus(cl.bonus);if(isRainbowBalloon(cl)){state.pendingPerkSelections.push({type:'rainbow'});spawnFloatingText('EXTRA PERK!',cl.x,cl.y-30,'#FFD700',20);if(!state.perkSelectionActive&&!state.perkSelectionScheduled){state.perkSelectionScheduled=true;setTimeout(()=>{state.perkSelectionScheduled=false;processNextPerkSelection()},800)}}createExplosion(cl.x,cl.y,cl.color.hex,cl.radius);state.score+=Math.floor(10*state.perkMods.points);addRunXP(5);registerPop();spawnFloatingText('+'+Math.floor(10*state.perkMods.points),cl.x,cl.y,'#00d2d3');cl.isDead=true;playSound('agentPop')}}}}
+function spawnWaveAgent(){state.waveAgents.push({x:Math.random()*canvas.width,y:HUD_HEIGHT*config.scale+Math.random()*(canvas.height-HUD_HEIGHT*config.scale),vx:(Math.random()-.5)*50,vy:(Math.random()-.5)*50,timer:0,waveRadius:0,waveActive:false})}
+function updateWaveAgents(dt){if(state.perkMods.waveAgentInterval===0)return;for(const a of state.waveAgents){a.x+=a.vx*dt;a.y+=a.vy*dt;if(a.x<20||a.x>canvas.width-20)a.vx*=-1;if(a.y<HUD_HEIGHT*config.scale+20||a.y>canvas.height-20)a.vy*=-1;if(Math.random()<.015){a.vx=(Math.random()-.5)*50;a.vy=(Math.random()-.5)*50}if(a.waveActive){a.waveRadius+=150*dt;const ww=12;for(const c of state.circles){if(c.isDead||state.chain.includes(c))continue;const d=dist(a,c);if(d>=a.waveRadius-ww&&d<=a.waveRadius+c.radius){if(c.bonus)activateBonus(c.bonus);if(isRainbowBalloon(c)){state.pendingPerkSelections.push({type:'rainbow'});spawnFloatingText('EXTRA PERK!',c.x,c.y-30,'#FFD700',20);if(!state.perkSelectionActive&&!state.perkSelectionScheduled){state.perkSelectionScheduled=true;setTimeout(()=>{state.perkSelectionScheduled=false;processNextPerkSelection()},800)}}createExplosion(c.x,c.y,c.color.hex,c.radius);state.score+=Math.floor(8*state.perkMods.points);addRunXP(4);registerPop();c.isDead=true}}if(a.waveRadius>70){a.waveActive=false;a.waveRadius=0}}a.timer+=dt;if(a.timer>=state.perkMods.waveAgentInterval&&!a.waveActive){a.timer=0;a.waveActive=true;a.waveRadius=0;playSound('agentPop')}}}
+function spawnMeteorite(){state.meteorites.push({x:50+Math.random()*(canvas.width-100),y:HUD_HEIGHT*config.scale,targetY:HUD_HEIGHT*config.scale+Math.random()*(canvas.height-HUD_HEIGHT*config.scale-100),radius:0,maxRadius:config.startRadius*4,progress:0})}
+function updateMeteorites(dt){if(state.perkMods.meteoriteInterval===0)return;state.meteoriteTimer+=dt;if(state.meteoriteTimer>=state.perkMods.meteoriteInterval){state.meteoriteTimer=0;spawnMeteorite()}for(let i=state.meteorites.length-1;i>=0;i--){const m=state.meteorites[i];m.progress+=dt*.5;m.radius=m.maxRadius*Math.min(1,m.progress);if(m.progress>=1){const ip={x:m.x,y:m.targetY};for(const c of state.circles){if(c.isDead||state.chain.includes(c))continue;if(dist(c,ip)<m.maxRadius+c.radius){if(c.bonus)activateBonus(c.bonus);if(isRainbowBalloon(c)){state.pendingPerkSelections.push({type:'rainbow'});spawnFloatingText('EXTRA PERK!',c.x,c.y-30,'#FFD700',20);if(!state.perkSelectionActive&&!state.perkSelectionScheduled){state.perkSelectionScheduled=true;setTimeout(()=>{state.perkSelectionScheduled=false;processNextPerkSelection()},800)}}createExplosion(c.x,c.y,c.color.hex,c.radius);state.score+=Math.floor(15*state.perkMods.points);addRunXP(8);registerPop();c.isDead=true}}createExplosion(m.x,m.targetY,'#FF9F43',m.maxRadius);spawnFloatingText('METEOR!',m.x,m.targetY,'#FF9F43',20);playSound('pop');state.meteorites.splice(i,1)}}}
+function isRainbowBalloon(c){return c.colorIdx===-1}
+function spawnRainbowBalloon(){const p=20,x=p+Math.random()*(canvas.width-p*2),y=HUD_HEIGHT*config.scale+Math.random()*(canvas.height-HUD_HEIGHT*config.scale-p);state.circles.push({x,y,radius:config.startRadius,colorIdx:-1,color:{hex:'#FFF',glow:'rgba(255,255,255,.8)'},spawnTime:Date.now(),bonus:null,bonusAngle:0,stress:0,squishTimer:0,isDead:false,isRainbow:true})}
+function resize(){if(phoneWrapper&&canvas){canvas.width=phoneWrapper.clientWidth;canvas.height=phoneWrapper.clientHeight;config.scale=Math.min(canvas.width/REF_WIDTH,canvas.height/REF_HEIGHT);config.startRadius=20*config.scale;config.maxBalloonRadius=80*config.scale}}
+window.addEventListener('resize',resize);resize();
+function getRandomBonus(){const ec=BONUS_DROP_CHANCE*(1+state.perkMods.bonusSpawn);if(Math.random()>ec)return null;const tw=BONUSES.reduce((s,b)=>s+b.weight,0);let r=Math.random()*tw;for(const b of BONUSES){if(r<b.weight)return b;r-=b.weight}return BONUSES[0]}
+function showBonusOverlay(it,t){bonusDesc.innerText=t;bonusCtx.clearRect(0,0,120,120);bonusCtx.save();bonusCtx.translate(60,60);drawBonusIcon(bonusCtx,it,50);bonusCtx.restore();bonusOverlay.classList.remove('active');void bonusOverlay.offsetWidth;bonusOverlay.classList.add('active');setTimeout(()=>bonusOverlay.classList.remove('active'),1000)}
+function activateBonus(b){showBonusOverlay(b.type,b.text);state.bonusesCollected++;playSound('bonus');const ef=state.perkMods.bonusEfficacy;switch(b.type){case'shield':state.effects.shield=true;setTimeout(()=>state.effects.shield=false,3000*ef);break;case'extraLife':state.lives=Math.min(state.lives+3,state.maxLives);break;case'clearColor':const tc=Math.floor(Math.random()*4);state.circles.forEach(c=>{if(c.colorIdx===tc&&!state.chain.includes(c)){createExplosion(c.x,c.y,c.color.hex,c.radius);state.score+=Math.floor(10*state.perkMods.points);addRunXP(5);registerPop();c.isDead=true}});break;case'clearAll':state.circles.forEach(c=>{if(state.chain.includes(c))return;if(isRainbowBalloon(c)){state.pendingPerkSelections.push({type:'rainbow'});spawnFloatingText('EXTRA PERK!',c.x,c.y-30,'#FFD700',20);if(!state.perkSelectionActive&&!state.perkSelectionScheduled){state.perkSelectionScheduled=true;setTimeout(()=>{state.perkSelectionScheduled=false;processNextPerkSelection()},800)}}createExplosion(c.x,c.y,c.color.hex,c.radius);addRunXP(3);registerPop();c.isDead=true});state.score+=Math.floor(100*state.perkMods.points);break;case'unify':const uci=Math.floor(Math.random()*4),uc=COLORS[uci];state.circles.forEach(c=>{if(!c.isDead&&!c.isRainbow){c.colorIdx=uci;c.color=uc}});state.effects.unifyColor=uci;setTimeout(()=>state.effects.unifyColor=null,1000*ef);break;case'shrink':const sa=.5-(ef-1)*.1;state.circles.forEach(c=>c.radius*=Math.max(.3,sa));break;case'extender':state.effects.extender=true;setTimeout(()=>state.effects.extender=false,10000*ef);break;case'sturdy':state.effects.sturdy=true;setTimeout(()=>state.effects.sturdy=false,8000*ef);break;case'laser':state.effects.laser=true;setTimeout(()=>state.effects.laser=false,8000*ef);break;case'autoBot':state.effects.autoBot=true;state.autoBotTimer=0;setTimeout(()=>state.effects.autoBot=false,3000*ef);break;case'doubleMult':state.effects.doubleMult=true;multiplierDisplay.classList.add('active-bonus');setTimeout(()=>{state.effects.doubleMult=false;multiplierDisplay.classList.remove('active-bonus')},10000*ef);break}}
+function spawnCircle(fc=null){if(state.circles.length>=config.maxCircles)return;let ci=fc;if(ci===null&&state.effects.unifyColor!==null)ci=state.effects.unifyColor;if(ci===null)ci=Math.floor(Math.random()*4);const p=20;let x,y,at=0;do{x=p+Math.random()*(canvas.width-p*2);y=HUD_HEIGHT*config.scale+Math.random()*(canvas.height-HUD_HEIGHT*config.scale-p);at++}while(at<20);state.circles.push({x,y,radius:config.startRadius,colorIdx:ci,color:COLORS[ci],spawnTime:Date.now(),bonus:fc===null?getRandomBonus():null,bonusAngle:0,stress:0,squishTimer:0,isDead:false})}
+function spawnColorBalance(){if(state.circles.length>=config.maxCircles)return;const ct=[0,0,0,0];state.circles.forEach(c=>{if(!c.isDead&&c.colorIdx>=0)ct[c.colorIdx]++});const lc=ct.map((c,i)=>c<3?i:-1).filter(i=>i>=0);if(lc.length>0){const ci=lc[Math.floor(Math.random()*lc.length)],p=20;let x=p+Math.random()*(canvas.width-p*2),y=HUD_HEIGHT*config.scale+Math.random()*(canvas.height-HUD_HEIGHT*config.scale-p);state.circles.push({x,y,radius:config.startRadius,colorIdx:ci,color:COLORS[ci],spawnTime:Date.now(),bonus:null,bonusAngle:0,stress:0,squishTimer:0,isDead:false})}}
+function handleStart(cx,cy){if(state.screen!=='playing')return;const{x,y}=getGamePos(cx,cy),gm=state.effects.extender?2.5:1.5;let cd=[];for(const c of state.circles){if(c.isDead)continue;if(c.isRainbow&&!state.isDrawing)continue;const d=dist({x,y},c);if(d<=c.radius)cd.push({circle:c,dist:d,priority:1});else if(d<=c.radius*gm)cd.push({circle:c,dist:d,priority:2});else if(state.isDrawing&&c===state.chain[0]&&state.chain.length>=3){const cr=Math.max(c.radius*1.5,c.radius+15*config.scale);if(d<=cr)cd.push({circle:c,dist:d,priority:0})}}cd.sort((a,b)=>a.priority!==b.priority?a.priority-b.priority:a.dist-b.dist);const tg=cd.length>0?cd[0].circle:null;if(tg){if(state.isDrawing){if(state.chain.length>=3&&tg===state.chain[0]){completeChain();return}}else{state.isDrawing=true;state.chain=[tg];state.chainColorIdx=tg.colorIdx;state.pointerPos={x,y};state.pathPoints=[{x:tg.x,y:tg.y}];state.chainBaseNote=Math.floor(Math.random()*7);playSound('chain');updateHUD()}}}
+function handleMove(cx,cy){if(!state.isDrawing||state.screen!=='playing')return;const{x,y}=getGamePos(cx,cy);state.pointerPos={x,y};const lp=state.pathPoints[state.pathPoints.length-1];if(dist(lp,{x,y})>8)state.pathPoints.push({x,y});const gm=state.effects.extender?2.5:1.3;for(const c of state.circles){if(c.isDead)continue;const cj=(c.colorIdx===state.chainColorIdx)||c.isRainbow;if(cj&&!state.chain.includes(c)){if(dist({x,y},c)<c.radius*gm){state.chain.push(c);state.pathPoints.push({x:c.x,y:c.y});createParticles(c.x,c.y,c.color.hex,2);playSound('chain')}else if(distToSegment(c,lp,{x,y})<c.radius*1.1){state.chain.push(c);state.pathPoints.push({x:c.x,y:c.y});createParticles(c.x,c.y,c.color.hex,2);playSound('chain')}}else if(c===state.chain[0]&&state.chain.length>=3){const cr=Math.max(c.radius*1.5,c.radius+20*config.scale);if(dist({x,y},c)<cr||distToSegment(c,lp,{x,y})<cr){completeChain();return}}}}
+function handleEnd(){if(state.isDrawing){state.isDrawing=false;state.chain=[];state.pathPoints=[];updateHUD()}}
+function completeChain(){const len=state.chain.length;let pts=len*10;const hr=state.chain.some(c=>c.isRainbow);let cx=0,cy=0;state.chain.forEach(c=>{cx+=c.x;cy+=c.y});cx/=len;cy/=len;state.chainsCompleted++;state.chainsSinceRandomBonus++;if(len>state.longestChain)state.longestChain=len;const xg=calculateChainXP(len);addRunXP(xg);spawnFloatingText('+'+xg+' XP',cx,cy+25,'#00d2d3',12);if(state.chainsCompleted%3===0){state.lives=Math.min(state.lives+1,state.maxLives);spawnFloatingText('+1 HP',cx,cy-25,'#ff4757')}if(len>=5){pts+=len*10;state.streak++;spawnFloatingText(len+' LINK!',cx,cy,'#fff',24)}if(len>=10&&state.perkMods.chainPopCount>0){let pd=0;for(const c of state.circles){if(c.isDead||state.chain.includes(c))continue;if(pd>=state.perkMods.chainPopCount)break;if(c.bonus)activateBonus(c.bonus);if(isRainbowBalloon(c)){state.pendingPerkSelections.push({type:'rainbow'});spawnFloatingText('EXTRA PERK!',c.x,c.y-30,'#FFD700',20);if(!state.perkSelectionActive&&!state.perkSelectionScheduled){state.perkSelectionScheduled=true;setTimeout(()=>{state.perkSelectionScheduled=false;processNextPerkSelection()},800)}}createExplosion(c.x,c.y,c.color.hex,c.radius);state.score+=Math.floor(15*state.perkMods.points);addRunXP(8);registerPop();c.isDead=true;pd++}if(pd>0)spawnFloatingText('CHAIN POP x'+pd,cx,cy-40,'#FF9F43')}if(state.perkMods.sizeReductionThreshold>0&&len>=state.perkMods.sizeReductionThreshold){state.circles.forEach(c=>{if(!c.isDead)c.radius*=.8});spawnFloatingText('MINIMIZED!',cx,cy-60,'#9B59B6')}if(state.perkMods.laserOnChain&&len>=12){const lk=fireCrossingLasers();if(lk>0)spawnFloatingText('LASER +'+(lk*30),cx,cy-80,'#3B8BFF')}if(state.perkMods.randomBonusInterval>0&&state.chainsSinceRandomBonus>=state.perkMods.randomBonusInterval){state.chainsSinceRandomBonus=0;activateBonus(BONUSES[Math.floor(Math.random()*BONUSES.length)])}const fm=state.multiplier*(state.effects.doubleMult?2:1)*state.perkMods.points;state.score+=Math.floor(pts*fm);const cci=state.chainColorIdx,tr=[...state.chain];if(state.effects.laser){let lk=0;for(let i=0;i<state.chain.length-1;i++){const p1=state.chain[i],p2=state.chain[i+1];state.circles.forEach(c=>{if(!state.chain.includes(c)&&!c.isDead&&distToSegment(c,p1,p2)<c.radius){if(c.bonus)activateBonus(c.bonus);if(isRainbowBalloon(c)){state.pendingPerkSelections.push({type:'rainbow'});spawnFloatingText('EXTRA PERK!',c.x,c.y-30,'#FFD700',20);if(!state.perkSelectionActive&&!state.perkSelectionScheduled){state.perkSelectionScheduled=true;setTimeout(()=>{state.perkSelectionScheduled=false;processNextPerkSelection()},800)}}c.isDead=true;createExplosion(c.x,c.y,'#fff',c.radius);state.score+=Math.floor(25*state.perkMods.points);addRunXP(10);registerPop();lk++}})}if(lk>0)spawnFloatingText('LASER +'+(lk*50),cx,cy,'#00d2d3')}if(state.perkMods.colorChainBonus>0&&cci>=0){let ec=0;for(const c of state.circles){if(c.isDead||tr.includes(c))continue;if(c.colorIdx===cci&&ec<state.perkMods.colorChainBonus){tr.push(c);ec++;state.score+=Math.floor(10*fm);addRunXP(5)}}if(ec>0)spawnFloatingText('SURGE +'+ec,cx,cy+40,'#00E676')}tr.forEach(c=>{if(c.bonus)activateBonus(c.bonus);createExplosion(c.x,c.y,c.color.hex,c.radius);registerPop();c.isDead=true});if(hr){state.pendingPerkSelections.push({type:'rainbow'});spawnFloatingText('EXTRA PERK!',cx,cy-100,'#FFD700',28);if(!state.perkSelectionActive&&!state.perkSelectionScheduled){state.perkSelectionScheduled=true;setTimeout(()=>{state.perkSelectionScheduled=false;processNextPerkSelection()},800)}}if(state.circles.filter(c=>!c.isDead).length===0){state.score+=Math.floor(1000*state.perkMods.points);spawnFloatingText('CLEARED!',canvas.width/2,canvas.height/2,'#fff',40)}state.isDrawing=false;state.chain=[];state.pathPoints=[];playSound('chain');updateHUD()}
+function fireCrossingLasers(){let k=0;const ln=[{x1:0,y1:HUD_HEIGHT*config.scale+40,x2:canvas.width,y2:canvas.height-40},{x1:canvas.width,y1:HUD_HEIGHT*config.scale+40,x2:0,y2:canvas.height-40}];for(const l of ln){for(const c of state.circles){if(c.isDead||state.chain.includes(c))continue;if(distToSegment(c,{x:l.x1,y:l.y1},{x:l.x2,y:l.y2})<c.radius+8){if(c.bonus)activateBonus(c.bonus);if(isRainbowBalloon(c)){state.pendingPerkSelections.push({type:'rainbow'});spawnFloatingText('EXTRA PERK!',c.x,c.y-30,'#FFD700',20);if(!state.perkSelectionActive&&!state.perkSelectionScheduled){state.perkSelectionScheduled=true;setTimeout(()=>{state.perkSelectionScheduled=false;processNextPerkSelection()},800)}}createExplosion(c.x,c.y,'#3B8BFF',c.radius);state.score+=Math.floor(30*state.perkMods.points);addRunXP(12);registerPop();c.isDead=true;k++}}}return k}
+function runAutoBot(){if(state.autoBotTimer++<30)return;state.autoBotTimer=0;const gr=[[],[],[],[]];state.circles.forEach(c=>{if(!c.isDead&&c.colorIdx>=0&&c.colorIdx<4)gr[c.colorIdx].push(c)});for(let ci=0;ci<gr.length;ci++){const g=gr[ci];if(state.isDrawing&&ci===state.chainColorIdx)continue;if(g.length>=3){const[c1,c2,c3]=g;state.hudAnimations.push({type:'botLine',path:[{x:c1.x,y:c1.y},{x:c2.x,y:c2.y},{x:c3.x,y:c3.y}],life:20,color:c1.color.hex});[c1,c2,c3].forEach(c=>{createExplosion(c.x,c.y,c.color.hex,c.radius);registerPop();c.isDead=true});state.score+=30;addRunXP(15);return}}}
+function resolveCollisions(dt){for(let k=0;k<COLLISION_ITERATIONS;k++){for(let i=0;i<state.circles.length;i++){const c1=state.circles[i];if(c1.isDead)continue;c1.stress=0;if(!isValidNumber(c1.x)||!isValidNumber(c1.y)){c1.x=canvas.width/2;c1.y=canvas.height/2}for(let j=i+1;j<state.circles.length;j++){const c2=state.circles[j];if(c2.isDead)continue;let dx=c2.x-c1.x,dy=c2.y-c1.y,d2=dx*dx+dy*dy;const md=c1.radius+c2.radius;if(d2<md*md){let d=Math.sqrt(d2);if(d<.001){dx=.001;dy=0;d=.001}const ol=md-d,nx=dx/d,ny=dy/d,pu=Math.min(ol*.15,2);c1.x-=nx*pu;c1.y-=ny*pu;c2.x+=nx*pu;c2.y+=ny*pu;c1.stress+=ol;c2.stress+=ol}}c1.x=clamp(c1.x,c1.radius,canvas.width-c1.radius);c1.y=clamp(c1.y,c1.radius+HUD_HEIGHT*config.scale-10,canvas.height-c1.radius)}}}
+function createParticles(x,y,cl,ct=4){const ps=safePosition(x,y);for(let i=0;i<ct;i++){const an=Math.random()*Math.PI*2,sp=1.5+Math.random()*3;state.particles.push({x:ps.x,y:ps.y,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,life:1,color:cl,size:1.5+Math.random()*3})}}
+function createExplosion(x,y,cl,r){const ps=safePosition(x,y);createParticles(ps.x,ps.y,cl,4);state.particles.push({x:ps.x,y:ps.y,type:'ring',life:1,size:r,color:cl})}
+function spawnFloatingText(t,x,y,cl,sz=20){const ps=safePosition(x,y);state.animations.push({type:'text',text:t,x:ps.x,y:ps.y,color:cl,size:sz*config.scale,life:1,vy:-1.5})}
+function update(dt){if(state.perkSelectionActive)return;state.gameTime+=dt;let et=state.gameTime;const dm=state.perkMods.difficulty;if(state.gameTime>600){config.survivalMode=true;const st=state.gameTime-600,ef=Math.pow(1.002,st);et=600+st*ef*.5}else if(state.gameTime>120){et=120+(state.gameTime-120)*.45}config.growthRate=(2+et*.02)*dm*config.scale;if(config.survivalMode)config.growthRate+=(state.gameTime-600)*.01*config.scale;config.maxBalloonRadius=Math.min(120*config.scale,60*config.scale+et*.03*config.scale);const bsr=Math.max(200,1600-et*15);config.spawnRate=Math.max(80,bsr/dm);if(config.survivalMode)config.spawnRate=Math.max(40,config.spawnRate*.6);config.maxCircles=Math.min(180,Math.floor((35+state.gameTime*.2)*dm));const pr=Math.min(1,state.gameTime/config.maxDifficultyTime);diffBarFill.style.width=pr*100+'%';let di=Math.floor(pr*(DIFF_LEVELS.length-1));if(state.gameTime>=config.maxDifficultyTime){const il=Math.floor((state.gameTime-config.maxDifficultyTime)/30)+1;diffText.innerText=config.survivalMode?'SURVIVAL +'+Math.floor((state.gameTime-600)/60):'INSANE +'+il;diffBarWrap.classList.add('insane-mode')}else{diffText.innerText=DIFF_LEVELS[di];diffBarWrap.classList.remove('insane-mode')}const bm=(1+di*.2)*state.perkMods.points;let ib=0;if(state.gameTime>config.maxDifficultyTime){const ti=state.gameTime-config.maxDifficultyTime;if(config.survivalMode){const st=state.gameTime-600,ef=Math.pow(1.001,st);ib=Math.floor(ti/10)*.8*ef}else{ib=Math.floor(ti/15)*.5}}state.multiplier=bm+ib;const dm2=state.effects.doubleMult?state.multiplier*2:state.multiplier;multiplierDisplay.innerText='x'+dm2.toFixed(1);timeVal.innerText=formatTime(state.gameTime);if(Date.now()-state.lastSpawn>config.spawnRate){spawnCircle();const rc=config.survivalMode?.03:.01;if(Math.random()<rc)spawnRainbowBalloon();state.lastSpawn=Date.now()}if(Date.now()-state.lastBalanceSpawn>2500){spawnColorBalance();state.lastBalanceSpawn=Date.now()}if(state.effects.autoBot)runAutoBot();if(state.perkMods.autoBotInterval>0){state.autoBotPerkTimer+=dt;if(state.autoBotPerkTimer>=state.perkMods.autoBotInterval){state.autoBotPerkTimer=0;state.effects.autoBot=true;setTimeout(()=>state.effects.autoBot=false,3000)}}updateAgents(dt);updateWaveAgents(dt);updateMeteorites(dt);for(const c of state.circles){if(c.isDead)continue;c.radius+=config.growthRate*dt;c.radius=Math.min(c.radius,config.maxBalloonRadius);c.bonusAngle+=2*dt;if(state.isDrawing&&c.colorIdx===state.chainColorIdx&&!state.chain.includes(c)){for(let i=0;i<state.pathPoints.length-1;i++){if(distToSegment(c,state.pathPoints[i],state.pathPoints[i+1])<c.radius*1.1){state.chain.push(c);createParticles(c.x,c.y,c.color.hex,3);break}}}if(state.chain.includes(c)){c.stress=0;c.squishTimer=0}else{const sr=state.effects.sturdy?2:5,pt=state.effects.sturdy?1.2:.6;if(c.stress>c.radius*.1)c.squishTimer+=dt*sr;else c.squishTimer=Math.max(0,c.squishTimer-dt);if(c.squishTimer>pt){createExplosion(c.x,c.y,'#fff',c.radius);if(state.lives<=1&&state.lethalProtectionStacks>0){state.lethalProtectionStacks--;state.lives=6;state.circles.forEach(cc=>{if(!cc.isDead){createExplosion(cc.x,cc.y,cc.color.hex,cc.radius);registerPop();cc.isDead=true}});spawnFloatingText('SECOND CHANCE!',canvas.width/2,canvas.height/2,'#FFD700',32);playSound('levelUp')}else{state.lives--;state.streak=0;spawnFloatingText('POP!',c.x,c.y,'#f00',24);playSound('pop');if(state.lives<=0)gameOver()}c.isDead=true}}}resolveCollisions(dt);state.circles=state.circles.filter(c=>!c.isDead);pressureWarn.style.opacity=state.circles.some(c=>c.squishTimer>0)?1:0;for(let i=state.particles.length-1;i>=0;i--){const p=state.particles[i];p.life-=2.5*dt;if(p.type==='ring')p.size+=80*dt;else{p.x+=p.vx;p.y+=p.vy}if(p.life<=0)state.particles.splice(i,1)}for(let i=state.animations.length-1;i>=0;i--){const a=state.animations[i];a.life-=dt;if(a.type==='text')a.y+=a.vy;if(a.life<=0)state.animations.splice(i,1)}for(let i=state.hudAnimations.length-1;i>=0;i--){const h=state.hudAnimations[i];if(h.type==='botLine'){h.life--;if(h.life<=0)state.hudAnimations.splice(i,1)}}updateHUD()}
+function render(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#0a0a15';ctx.fillRect(0,0,canvas.width,canvas.height);for(const c of state.circles){if(c.isDead)continue;renderCircle(c)}for(const h of state.hudAnimations){if(h.type==='botLine'){ctx.save();ctx.strokeStyle=h.color;ctx.lineWidth=4;ctx.globalAlpha=h.life/20;ctx.beginPath();ctx.moveTo(h.path[0].x,h.path[0].y);ctx.lineTo(h.path[1].x,h.path[1].y);ctx.lineTo(h.path[2].x,h.path[2].y);ctx.stroke();ctx.restore()}}if(state.pathPoints.length>0)renderChainPath();ctx.globalCompositeOperation='lighter';for(const p of state.particles){ctx.globalAlpha=p.life;if(p.type==='ring'){ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.stroke()}else{ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}}ctx.globalCompositeOperation='source-over';for(const a of state.animations){if(a.type==='text'){ctx.globalAlpha=Math.min(1,a.life*2);ctx.save();ctx.translate(a.x,a.y);ctx.fillStyle=a.color;ctx.font=`900 ${a.size}px 'Exo 2'`;ctx.textAlign='center';ctx.fillText(a.text,0,0);ctx.restore()}}for(const a of state.agents){ctx.save();ctx.fillStyle='#00d2d3';ctx.beginPath();ctx.arc(a.x,a.y,10*config.scale,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(a.x+a.vx*.02,a.y+a.vy*.02,3*config.scale,0,Math.PI*2);ctx.fill();ctx.restore()}for(const a of state.waveAgents){ctx.save();ctx.fillStyle='#FF3B3B';ctx.beginPath();ctx.arc(a.x,a.y,12*config.scale,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(a.x+a.vx*.02,a.y+a.vy*.02,3*config.scale,0,Math.PI*2);ctx.fill();if(a.waveActive&&a.waveRadius>0){ctx.strokeStyle='#FF3B3B';ctx.lineWidth=3;ctx.globalAlpha=1-a.waveRadius/70;ctx.beginPath();ctx.arc(a.x,a.y,a.waveRadius,0,Math.PI*2);ctx.stroke()}ctx.restore()}for(const m of state.meteorites){ctx.save();ctx.globalAlpha=.3+m.progress*.4;ctx.fillStyle='#FF9F43';ctx.beginPath();ctx.arc(m.x,m.targetY,m.radius,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#FF9F43';ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(m.x,m.targetY,m.maxRadius,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore()}ctx.globalAlpha=1}
+function renderCircle(c){const r=c.radius;let sx=0,sy=0;if(c.squishTimer>.2){sx=(Math.random()-.5)*3;sy=(Math.random()-.5)*3}const dx=c.x+sx,dy=c.y+sy;const sf=Math.min(1,c.squishTimer/.6),gr=ctx.createRadialGradient(dx-r*.3,dy-r*.3,r*.1,dx,dy,r);if(c.isRainbow){const t=Date.now()*.002;gr.addColorStop(0,'#fff');gr.addColorStop(.3,`hsl(${(t*60)%360},100%,70%)`);gr.addColorStop(.7,`hsl(${(t*60+180)%360},100%,60%)`);gr.addColorStop(1,'#000')}else if(sf>.5){const fl=Math.sin(Date.now()*.02)>0;gr.addColorStop(0,'#fff');gr.addColorStop(.5,fl?'#f00':'#fff');gr.addColorStop(1,'#000')}else{gr.addColorStop(0,'#fff');gr.addColorStop(.3,c.color.hex);gr.addColorStop(1,'#000')}ctx.save();ctx.fillStyle=gr;ctx.beginPath();ctx.arc(dx,dy,r,0,Math.PI*2);ctx.fill();const isc=state.chain.length>0&&state.chain[0]===c;if(isc){const pa=.25+Math.sin(Date.now()*.008)*.15;ctx.fillStyle=`rgba(255,255,255,${pa})`;ctx.beginPath();ctx.arc(dx,dy,r*.85,0,Math.PI*2);ctx.fill()}ctx.strokeStyle=state.chain.includes(c)?'#fff':c.color.hex;ctx.lineWidth=state.chain.includes(c)?3:2;ctx.stroke();if(isc){const pl=1.25+Math.sin(Date.now()*.01)*.15;ctx.beginPath();ctx.arc(dx,dy,r*pl,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([8,4]);ctx.stroke();ctx.setLineDash([])}if(c.bonus){ctx.translate(dx,dy);ctx.rotate(Math.sin(c.bonusAngle)*.2);drawBonusIcon(ctx,c.bonus.type,r);ctx.setTransform(1,0,0,1,0,0)}ctx.restore();ctx.globalAlpha=1}
+function renderChainPath(){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=6;ctx.strokeStyle=COLORS[state.chainColorIdx].hex;ctx.beginPath();state.pathPoints.forEach((p,i)=>{if(!isValidNumber(p.x)||!isValidNumber(p.y))return;if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});if(state.isDrawing)ctx.lineTo(state.pointerPos.x,state.pointerPos.y);ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore()}
+function drawBonusIcon(ct,tp,r){const s=r*.5;ct.fillStyle='#fff';ct.strokeStyle='#fff';ct.lineWidth=Math.max(1.5,r/12);ct.lineCap='round';ct.lineJoin='round';ct.beginPath();switch(tp){case'extraLife':const th=s*.3;ct.moveTo(0,th);ct.bezierCurveTo(0,0,-s,0,-s,th);ct.bezierCurveTo(-s,(s+th)/2,0,s,0,s);ct.bezierCurveTo(0,s,s,(s+th)/2,s,th);ct.bezierCurveTo(s,0,0,0,0,th);ct.fill();break;case'shield':ct.moveTo(-s*.5,-s*.5);ct.lineTo(s*.5,-s*.5);ct.lineTo(s*.5,0);ct.quadraticCurveTo(s*.5,s*.7,0,s*.9);ct.quadraticCurveTo(-s*.5,s*.7,-s*.5,0);ct.closePath();ct.stroke();break;case'clearAll':ct.arc(0,0,s*.35,0,Math.PI*2);ct.fill();for(let i=0;i<3;i++){ct.rotate(Math.PI*2/3);ct.beginPath();ct.arc(0,s*.6,s*.18,0,Math.PI*2);ct.fill()}break;case'clearColor':ct.arc(0,s*.35,s*.45,0,Math.PI,false);ct.lineTo(0,-s*.7);ct.closePath();ct.fill();break;case'shrink':ct.moveTo(-s*.8,-s*.8);ct.lineTo(-s*.35,-s*.35);ct.stroke();ct.moveTo(s*.8,s*.8);ct.lineTo(s*.35,s*.35);ct.stroke();break;case'extender':ct.arc(0,0,s*.5,0,Math.PI,false);ct.fill();break;case'autoBot':ct.rect(-s*.6,-s*.5,s*1.2,s);ct.stroke();ct.beginPath();ct.arc(-s*.25,-.1*s,s*.12,0,Math.PI*2);ct.fill();ct.beginPath();ct.arc(s*.25,-.1*s,s*.12,0,Math.PI*2);ct.fill();break;case'sturdy':ct.moveTo(-s*.6,s*.6);ct.lineTo(-s*.6,0);ct.arc(0,0,s*.6,Math.PI,0);ct.lineTo(s*.6,s*.6);ct.stroke();break;case'laser':ct.moveTo(s*.2,-s*.8);ct.lineTo(-s*.35,0);ct.lineTo(-s*.2,s*.8);ct.lineTo(s*.35,0);ct.closePath();ct.fill();break;case'doubleMult':ct.font='bold '+s+'px Arial';ct.textAlign='center';ct.textBaseline='middle';ct.fillStyle='#fff';ct.fillText('x2',0,0);break;case'unify':ct.arc(0,0,s*.25,0,Math.PI*2);ct.fill();for(let i=0;i<4;i++){ct.save();ct.rotate(i*Math.PI/2);ct.beginPath();ct.moveTo(s*.7,0);ct.lineTo(s*.4,0);ct.stroke();ct.restore()}break}}
+function updateHUD(){if(ui.score)ui.score.innerText=state.score.toLocaleString();if(ui.lives)ui.lives.innerText=state.lives+(state.maxLives>MAX_LIVES?'/'+state.maxLives:'');if(ui.chain){if(state.isDrawing)ui.chain.innerText=state.chain.length;else ui.chain.innerText=(state.chainsCompleted%3)+'/3'}if(state.isDrawing&&state.chainColorIdx!==null){hud.style.background=COLORS[state.chainColorIdx].hex;hud.style.boxShadow=`0 0 20px ${COLORS[state.chainColorIdx].hex}`}else{hud.style.background='rgba(10,10,10,.9)';hud.style.boxShadow='0 5px 20px rgba(0,0,0,.5)'}}
+function setScreen(n){state.screen=n;ui.overlays.forEach(o=>o.classList.remove('active'));switch(n){case'start':document.getElementById('startScreen').classList.add('active');updateMainMenuProfile();break;case'paused':document.getElementById('pauseMenu').classList.add('active');updatePausePerksDisplay();break;case'wiki':document.getElementById('wikiScreen').classList.add('active');break;case'howtoplay':document.getElementById('howToPlayScreen').classList.add('active');break;case'customize':document.getElementById('customizeScreen').classList.add('active');populateCustomizeGrids();break;case'settings':document.getElementById('settingsScreen').classList.add('active');document.getElementById('sfxSlider').value=playerData.settings.sfxVolume*100;document.getElementById('musicSlider').value=playerData.settings.musicVolume*100;break;case'gameover':document.getElementById('gameOverScreen').classList.add('active');document.getElementById('finalScoreDisplay').innerText=state.score.toLocaleString();document.getElementById('finalTimeDisplay').innerText=timeVal.innerText;document.getElementById('finalChainsDisplay').innerText=state.chainsCompleted;document.getElementById('finalLongestDisplay').innerText=state.longestChain;document.getElementById('finalBonusesDisplay').innerText=state.bonusesCollected;break}}
+function updateMainMenuProfile(){document.getElementById('profileName').innerText=playerData.name;document.getElementById('profileLevel').innerText=playerData.level;document.getElementById('profileXPFill').style.width=(playerData.totalXP/getXPForLevel(playerData.level))*100+'%';const li={default:'⭐',star:'⭐',flame:'🔥',lightning:'⚡',crown:'👑',diamond:'💎',skull:'💀',phoenix:'🦅',nexus:'🌀'};document.getElementById('profileLogo').innerText=li[playerData.selectedLogo]||'⭐';const bd=REWARDS.borders.find(b=>b.id===playerData.selectedBorder);if(bd&&bd.color!=='transparent'){document.getElementById('profileLogo').style.borderColor=bd.color==='rainbow'?'#00d2d3':bd.color}}
+function populateCustomizeGrids(){const ni=document.getElementById('customizeNameInput');if(ni)ni.value=playerData.name;const li={default:'⭐',star:'⭐',flame:'🔥',lightning:'⚡',crown:'👑',diamond:'💎',skull:'💀',phoenix:'🦅',nexus:'🌀'};const lg=document.getElementById('logoGrid');lg.innerHTML='';REWARDS.logos.forEach(l=>{const it=document.createElement('div');it.className='customize-item';if(playerData.level<l.level)it.classList.add('locked');if(playerData.selectedLogo===l.id)it.classList.add('selected');it.innerText=li[l.id]||'?';if(playerData.level<l.level){const lv=document.createElement('span');lv.className='unlock-level';lv.innerText='Lvl '+l.level;it.appendChild(lv)}it.onclick=()=>{if(playerData.level>=l.level){playerData.selectedLogo=l.id;savePlayerData();populateCustomizeGrids()}};lg.appendChild(it)});const bg=document.getElementById('borderGrid');bg.innerHTML='';REWARDS.borders.forEach(b=>{const it=document.createElement('div');it.className='customize-item';if(playerData.level<b.level)it.classList.add('locked');if(playerData.selectedBorder===b.id)it.classList.add('selected');if(b.color==='rainbow')it.style.background='linear-gradient(45deg,#FF3B3B,#FFD700,#00E676,#3B8BFF,#9B59B6)';else if(b.color!=='transparent')it.style.background=b.color;it.innerText=b.id==='none'?'∅':'';if(playerData.level<b.level){const lv=document.createElement('span');lv.className='unlock-level';lv.innerText='Lvl '+b.level;it.appendChild(lv)}it.onclick=()=>{if(playerData.level>=b.level){playerData.selectedBorder=b.id;savePlayerData();populateCustomizeGrids()}};bg.appendChild(it)});const fg=document.getElementById('fontColorGrid');fg.innerHTML='';REWARDS.fontColors.forEach(f=>{const it=document.createElement('div');it.className='customize-item';if(playerData.level<f.level)it.classList.add('locked');if(playerData.selectedFontColor===f.id)it.classList.add('selected');it.innerText='A';it.style.fontFamily='Orbitron';it.style.fontWeight='bold';if(f.color==='prismatic'){it.style.background='linear-gradient(45deg,#FF3B3B,#FFD700,#00E676,#3B8BFF)';it.style.webkitBackgroundClip='text';it.style.webkitTextFillColor='transparent'}else it.style.color=f.color;if(playerData.level<f.level){const lv=document.createElement('span');lv.className='unlock-level';lv.innerText='Lvl '+f.level;it.appendChild(lv)}it.onclick=()=>{if(playerData.level>=f.level){playerData.selectedFontColor=f.id;savePlayerData();populateCustomizeGrids()}};fg.appendChild(it)})}
+function updatePausePerksDisplay(){const gr=document.getElementById('pausePerksGrid');gr.innerHTML='';if(state.activePerks.length===0){gr.innerHTML='<div class="pause-perks-empty">No perks yet</div>';return}const pi={difficulty:'⚡',luck:'🍀',xp:'📚',bonusEfficacy:'💪',bonusSpawn:'🎁',randomBonus:'🎲',agent:'🤖',waveAgent:'🔴',agentSpeed:'⏱️',chainPop:'💥',sizeReduction:'🔬',meteorite:'☄️',colorChain:'🌈',autoBotPerk:'🤖',laserPerk:'⚡',lethalProtection:'🛡️',harvester:'🌾'};const pg={};state.activePerks.forEach(p=>{if(!pg[p.perk.id])pg[p.perk.id]={perks:[],highestRarity:p.rarity,totalStacks:0};pg[p.perk.id].perks.push(p);pg[p.perk.id].totalStacks+=p.stacks;const ro=['COMMON','RARE','EPIC','LEGENDARY','MYTHIC'];if(ro.indexOf(p.rarity)>ro.indexOf(pg[p.perk.id].highestRarity))pg[p.perk.id].highestRarity=p.rarity});Object.entries(pg).forEach(([pk,g])=>{const it=document.createElement('div');it.className='pause-perk-item';const rc=RARITIES[g.highestRarity].color;it.style.borderColor=rc;it.style.background=rc+'20';it.innerText=pi[pk]||'?';it.title=g.perks[0].perk.name;if(g.totalStacks>1){const st=document.createElement('div');st.className='pause-perk-stack';st.innerText=g.totalStacks+'x';it.appendChild(st)}gr.appendChild(it)})}
+function togglePause(){if(state.screen==='playing')setScreen('paused');else if(state.screen==='paused')setScreen('playing')}
+function startGame(){state.score=0;state.lives=10;state.maxLives=MAX_LIVES;state.circles=[];state.chain=[];state.particles=[];state.animations=[];state.hudAnimations=[];state.gameTime=0;state.streak=0;state.multiplier=1;state.chainsCompleted=0;state.longestChain=0;state.bonusesCollected=0;state.totalPops=0;state.isDrawing=false;state.pathPoints=[];state.lastSpawn=0;state.lastBalanceSpawn=0;state.effects={shield:false,extender:false,autoBot:false,sturdy:false,laser:false,doubleMult:false,unifyColor:null};state.runXP=0;state.runLevel=1;state.luck=0;state.rerolls=3;state.activePerks=[];state.perkSelectionActive=false;state.perkChoices=[];state.pendingPerkSelections=[];state.currentPerkType='levelup';state.perkSelectionScheduled=false;state.agents=[];state.agentTimer=0;state.waveAgents=[];state.waveAgentTimer=0;state.meteorites=[];state.meteoriteTimer=0;state.autoBotPerkTimer=0;state.lethalProtectionStacks=0;state.harvesterThreshold=0;state.chainsSinceRandomBonus=0;state.perkMods={difficulty:1,points:1,luck:0,xp:1,bonusEfficacy:1,bonusSpawn:0,randomBonusInterval:0,chainPopCount:0,sizeReductionThreshold:0,meteoriteInterval:0,colorChainBonus:0,autoBotInterval:0,laserOnChain:false,agentInterval:0,waveAgentInterval:0,agentSpeedBoost:0,harvesterInterval:0};resize();config.spawnRate=1800;config.growthRate=3*config.scale;config.maxCircles=30;config.survivalMode=false;if(!audioCtx)initAudio();for(let ci=0;ci<4;ci++)for(let i=0;i<3;i++)spawnCircle(ci);setScreen('playing');updateXPBar();playerData.totalRuns++;savePlayerData()}
+function gameOver(){const ex=Math.floor(state.score/10);addPlayerXP(ex);const xd=document.getElementById('xpGainDisplay');if(xd)xd.innerText='+'+ex+' Player XP (Level '+playerData.level+')';const pc=document.getElementById('gameOverPerks');if(pc){if(state.activePerks.length===0)pc.style.display='none';else{pc.style.display='block';const pi={difficulty:'⚡',luck:'🍀',xp:'📚',bonusEfficacy:'💪',bonusSpawn:'🎁',randomBonus:'🎲',agent:'🤖',waveAgent:'🔴',agentSpeed:'⏱️',chainPop:'💥',sizeReduction:'🔬',meteorite:'☄️',colorChain:'🌈',autoBotPerk:'🤖',laserPerk:'⚡',lethalProtection:'🛡️',harvester:'🌾'};const pg={};state.activePerks.forEach(p=>{if(!pg[p.perk.id])pg[p.perk.id]={perk:p,stacks:0,highestRarity:p.rarity};pg[p.perk.id].stacks+=p.stacks;const ro=['COMMON','RARE','EPIC','LEGENDARY','MYTHIC'];if(ro.indexOf(p.rarity)>ro.indexOf(pg[p.perk.id].highestRarity))pg[p.perk.id].highestRarity=p.rarity});let h='<div class="gameover-perks-title">PERKS OBTAINED</div><div class="gameover-perks-list">';Object.values(pg).forEach(g=>{const ic=pi[g.perk.perk.id]||'⭐',st=g.stacks>1?' x'+g.stacks:'';h+=`<div class="gameover-perk-item ${g.highestRarity.toLowerCase()}">${ic} ${g.perk.perk.name}${st}</div>`});h+='</div>';pc.innerHTML=h}}addToLeaderboard(state.score);setScreen('gameover')}
+function addToLeaderboard(sc){playerData.localHighScores.push({name:playerData.name,score:sc,time:formatTime(state.gameTime),date:new Date().toLocaleDateString()});playerData.localHighScores.sort((a,b)=>b.score-a.score);playerData.localHighScores=playerData.localHighScores.slice(0,5);savePlayerData()}
+let perkAnimationTimeouts=[];
+function showPerkSelection(){const ps=document.getElementById('perkScreen'),hd=ps.querySelector('.perk-header'),st=ps.querySelector('.perk-subtitle'),ac=ps.querySelector('.perk-actions'),cc=document.getElementById('perkChoices'),te=ps.querySelector('.perk-title'),le=ps.querySelector('.perk-level');perkAnimationTimeouts.forEach(t=>clearTimeout(t));perkAnimationTimeouts=[];hd.classList.remove('animate-in');st.classList.remove('animate-in');ac.classList.remove('animate-in');cc.innerHTML='';if(state.currentPerkType==='rainbow'){te.innerText='EXTRA PERK!';te.style.color='#FF9F43';le.innerHTML='<span style="color:#FFD700">🌈 Rainbow Bonus</span>'}else{te.innerText='LEVEL UP!';te.style.color='#FFD700';le.innerHTML='Level '+state.runLevel+' <span style="color:#0f8;font-size:12px">(+'+Math.floor(state.runLevel*2)+'% luck)</span>'}ps.classList.add('active');const ch=state.perkChoices;requestAnimationFrame(()=>{perkAnimationTimeouts.push(setTimeout(()=>hd.classList.add('animate-in'),50));perkAnimationTimeouts.push(setTimeout(()=>st.classList.add('animate-in'),600));perkAnimationTimeouts.push(setTimeout(()=>{if(state.perkChoices===ch&&state.perkSelectionActive)updatePerkSelectionUI()},800));perkAnimationTimeouts.push(setTimeout(()=>ac.classList.add('animate-in'),1400))})}
+function hidePerkSelection(){perkAnimationTimeouts.forEach(t=>clearTimeout(t));perkAnimationTimeouts=[];const ps=document.getElementById('perkScreen'),hd=ps.querySelector('.perk-header'),st=ps.querySelector('.perk-subtitle'),ac=ps.querySelector('.perk-actions'),cc=document.getElementById('perkChoices');hd.classList.remove('animate-in');st.classList.remove('animate-in');ac.classList.remove('animate-in');cc.innerHTML='';ps.classList.remove('active')}
+function updatePerkSelectionUI(){const cn=document.getElementById('perkChoices');cn.innerHTML='';state.perkChoices.forEach((c,i)=>{const cd=document.createElement('div');cd.className=`perk-card ${c.rarity.toLowerCase()}`;cd.innerHTML=`<div class="perk-card-name" style="color:${RARITIES[c.rarity].color}">${c.perk.name}</div><div class="perk-card-desc">${getPerkDescription(c.perk,c.rarity)}</div><div class="perk-card-rarity" style="color:${RARITIES[c.rarity].color}">${c.rarity}</div>`;cd.onclick=()=>selectPerk(c);cn.appendChild(cd);setTimeout(()=>cd.classList.add('animate-in'),i*150)});document.getElementById('rerollCount').innerText=state.rerolls;document.getElementById('rerollBtn').disabled=state.rerolls<=0}
+function closeSettings(){playerData.settings.sfxVolume=document.getElementById('sfxSlider').value/100;playerData.settings.musicVolume=document.getElementById('musicSlider').value/100;savePlayerData();document.getElementById('settingsScreen').classList.remove('active');if(state.screen==='paused'||state.screen==='playing')setScreen('paused')}
+function showLeaderboard(){document.getElementById('leaderboardScreen').classList.add('active');updateLeaderboardUI()}
+function updateLeaderboardUI(){const cn=document.getElementById('localLeaderboard');cn.innerHTML='';const li={default:'⭐',star:'⭐',flame:'🔥',lightning:'⚡',crown:'👑',diamond:'💎',skull:'💀',phoenix:'🦅',nexus:'🌀'},pi=li[playerData.selectedLogo]||'⭐',bi=REWARDS.borders.find(b=>b.id===playerData.selectedBorder)||REWARDS.borders[0],fi=REWARDS.fontColors.find(f=>f.id===playerData.selectedFontColor)||REWARDS.fontColors[0];let bs=bi.color==='rainbow'?'border:3px solid transparent;background:linear-gradient(#1a1a2e,#1a1a2e) padding-box,linear-gradient(45deg,#FF3B3B,#FFD700,#00E676,#3B8BFF,#9B59B6) border-box;':bi.color==='transparent'?'border:3px solid #00d2d3;':`border:3px solid ${bi.color};`;let ns=fi.color==='prismatic'?'background:linear-gradient(45deg,#FF3B3B,#FFD700,#00E676,#3B8BFF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;':`color:${fi.color};`;if(playerData.localHighScores.length===0)cn.innerHTML='<div class="leaderboard-entry"><span style="color:#666">No scores yet</span></div>';else playerData.localHighScores.forEach(e=>{const d=document.createElement('div');d.className='leaderboard-entry';d.innerHTML=`<div class="lb-entry-icon" style="${bs}">${pi}</div><span class="lb-entry-name" style="${ns}">${e.name}</span><span class="lb-entry-score">${e.score.toLocaleString()}</span>`;cn.appendChild(d)});document.getElementById('lbProfileLevel').innerText=playerData.level;document.getElementById('totalRunsDisplay').innerText=playerData.totalRuns}
+function gameLoop(ts){const dt=Math.min(ts-lastTime,50)/1000;lastTime=ts;if(state.screen==='playing')update(dt);render();requestAnimationFrame(gameLoop)}
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('restartBtn').addEventListener('click',startGame);
+document.getElementById('leaderboardBtn').addEventListener('click',showLeaderboard);
+document.getElementById('customizeBtn').addEventListener('click',()=>setScreen('customize'));
+document.getElementById('howToPlayBtn').addEventListener('click',()=>setScreen('howtoplay'));
+document.getElementById('closeHowToPlayBtn').addEventListener('click',()=>setScreen('start'));
+document.getElementById('profileSection').addEventListener('click',()=>{setScreen('customize');setTimeout(()=>{document.getElementById('customizeNameInput').focus();document.getElementById('customizeNameInput').select()},100)});
+document.getElementById('closeCustomizeBtn').addEventListener('click',()=>{const ni=document.getElementById('customizeNameInput'),nn=ni.value.toUpperCase().trim()||'PLAYER';playerData.name=nn;savePlayerData();setScreen('start')});
+document.getElementById('resumeBtn').addEventListener('click',togglePause);
+document.getElementById('pauseBtn').addEventListener('click',togglePause);
+document.getElementById('pauseSettingsBtn').addEventListener('click',()=>setScreen('settings'));
+document.getElementById('quitBtn').addEventListener('click',()=>setScreen('start'));
+document.getElementById('wikiBtn').addEventListener('click',()=>setScreen('wiki'));
+document.getElementById('closeWikiBtn').addEventListener('click',()=>setScreen('paused'));
+document.getElementById('rerollBtn').addEventListener('click',()=>{rerollPerks();updatePerkSelectionUI()});
+document.getElementById('skipPerkBtn').addEventListener('click',()=>selectPerk(null));
+document.getElementById('closeSettingsBtn').addEventListener('click',closeSettings);
+document.getElementById('closeLeaderboardBtn').addEventListener('click',()=>document.getElementById('leaderboardScreen').classList.remove('active'));
+document.getElementById('sfxSlider').addEventListener('input',e=>document.getElementById('sfxValue').innerText=e.target.value+'%');
+document.getElementById('musicSlider').addEventListener('input',e=>document.getElementById('musicValue').innerText=e.target.value+'%');
+canvas.addEventListener('mousedown',e=>handleStart(e.clientX,e.clientY));
+canvas.addEventListener('mousemove',e=>handleMove(e.clientX,e.clientY));
+canvas.addEventListener('mouseup',handleEnd);
+canvas.addEventListener('mouseleave',handleEnd);
+canvas.addEventListener('touchstart',e=>{const ao=document.querySelector('.overlay.active');if(ao)return;e.preventDefault();handleStart(e.touches[0].clientX,e.touches[0].clientY)},{passive:false});
+canvas.addEventListener('touchmove',e=>{const ao=document.querySelector('.overlay.active');if(ao)return;e.preventDefault();handleMove(e.touches[0].clientX,e.touches[0].clientY)},{passive:false});
+canvas.addEventListener('touchend',e=>{const ao=document.querySelector('.overlay.active');if(ao)return;e.preventDefault();handleEnd()},{passive:false});
+loadPlayerData();updateMainMenuProfile();requestAnimationFrame(gameLoop);
+})();
+</script>
+</body>
+</html>
